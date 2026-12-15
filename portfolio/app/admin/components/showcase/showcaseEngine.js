@@ -1,6 +1,7 @@
 // Showcase engine: turns a desktop + phone screenshot into a 3D portfolio
 // cover. Browser-only (canvas + WebGL). The React studio drives it.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const BASE_W = 1600;
 export const BASE_H = 1000;
@@ -35,10 +36,10 @@ export const LOOKS = {
     description: 'Standing on a lit table · like Oaziz Menu',
     cam: { rx: 0, ry: 0, rz: 0, zoom: 1, sx: 0, sy: 0, lens: 2200, phone: 1, desk: 1 },
     slots: {
-      d1: { x: -340, y: 30, z: -60, w: 740, ry: 14 },
-      d2: { x: -450, y: 120, z: -260, w: 620, ry: 14, op: 0.9 },
-      p1: { x: 560, y: -25, z: 120, w: 290, ry: -16 },
-      p2: { x: 390, y: 70, z: -80, w: 270, ry: -16 },
+      d1: { x: -250, y: 30, z: -60, w: 860, ry: 14 },
+      d2: { x: -380, y: 130, z: -260, w: 700, ry: 14, op: 0.9 },
+      p1: { x: 450, y: -25, z: 120, w: 290, ry: -16 },
+      p2: { x: 300, y: 60, z: -80, w: 270, ry: -16 },
     },
   },
 };
@@ -541,6 +542,36 @@ function drawText(g, W, text, P) {
 
 /* -------------------------------------------------------------- renderer */
 
+// Rounded rectangle shape centred on the origin (unit space).
+function roundedRectShape(w, h, r) {
+  const x = -w / 2;
+  const y = -h / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + w - r, y);
+  shape.quadraticCurveTo(x + w, y, x + w, y + r);
+  shape.lineTo(x + w, y + h - r);
+  shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  shape.lineTo(x + r, y + h);
+  shape.quadraticCurveTo(x, y + h, x, y + h - r);
+  shape.lineTo(x, y + r);
+  shape.quadraticCurveTo(x, y, x + r, y);
+  return shape;
+}
+
+// Device body sizes, in units of the device width.
+const BODY = {
+  phone: { radius: 0.165, depth: 0.06, bevel: 0.014 },
+  desk: { radius: 0.016, depth: 0.012, bevel: 0.004 },
+};
+
+// Where the devices should sit in the frame (fractions of width/height).
+function fitArea(text) {
+  if (!text) return { x: 0.05, y: 0.07, w: 0.9, h: 0.86 };
+  if (text.position === 'bottom') return { x: 0.05, y: 0.05, w: 0.9, h: 0.6 };
+  return { x: 0.05, y: 0.33, w: 0.9, h: 0.62 };
+}
+
 /**
  * One WebGL context for the whole studio. `render` draws a full cover on any
  * 2D canvas (preview, thumbnails, export).
@@ -549,7 +580,16 @@ export function createShowcaseRenderer() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+
   const scene = new THREE.Scene();
+  // Studio-style environment: gives metal edges and glass real reflections.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = environment;
+  pmrem.dispose();
+
   const camera = new THREE.PerspectiveCamera(30, 1.6, 1, 30000);
   const outer = new THREE.Group();
   const inner = new THREE.Group();
@@ -572,10 +612,53 @@ export function createShowcaseRenderer() {
     for (const key of Object.keys(meshes)) {
       inner.remove(meshes[key].group);
       meshes[key].group.traverse((o) => {
-        if (o.material) { o.material.map?.dispose(); o.material.dispose(); o.geometry.dispose(); }
+        if (o.material) {
+          o.material.map?.dispose();
+          o.material.dispose();
+          o.geometry.dispose();
+        }
       });
     }
     meshes = {};
+  };
+
+  const bodyMaterial = (palette, kind) =>
+    new THREE.MeshStandardMaterial({
+      color: palette.dark ? (kind === 'phone' ? 0x3b3c42 : 0x26262b) : kind === 'phone' ? 0xd5d7dc : 0xe3e4e8,
+      metalness: kind === 'phone' ? 0.9 : 0.55,
+      roughness: kind === 'phone' ? 0.3 : 0.45,
+      envMapIntensity: palette.dark ? 0.9 : 1.1,
+    });
+
+  // Rounded metal body behind the screen, so the device has real thickness.
+  const makeBody = (kind, aspect, palette) => {
+    const spec = BODY[kind];
+    const b = spec.bevel;
+    const geometry = new THREE.ExtrudeGeometry(roundedRectShape(1 - 2 * b, aspect - 2 * b, spec.radius - b), {
+      depth: spec.depth,
+      bevelEnabled: true,
+      bevelThickness: b,
+      bevelSize: b,
+      bevelSegments: 5,
+      curveSegments: 28,
+    });
+    geometry.translate(0, 0, -spec.depth - b);
+    const body = new THREE.Mesh(geometry, bodyMaterial(palette, kind));
+    const parts = [body];
+
+    if (kind === 'phone') {
+      // Side buttons: power on the right, volume on the left.
+      const material = bodyMaterial(palette, kind);
+      const button = (x, y, h) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.012, h, spec.depth * 0.55), material);
+        mesh.position.set(x, y, -spec.depth / 2 - b);
+        return mesh;
+      };
+      parts.push(button(0.5 + 0.003, aspect * 0.17, aspect * 0.1));
+      parts.push(button(-0.5 - 0.003, aspect * 0.22, aspect * 0.06));
+      parts.push(button(-0.5 - 0.003, aspect * 0.13, aspect * 0.06));
+    }
+    return parts;
   };
 
   const build = (screens, url, palette, version) => {
@@ -589,20 +672,34 @@ export function createShowcaseRenderer() {
       if (!img) continue;
       const canvas = slot.kind === 'desk' ? desktopTexture(img, url, palette) : phoneTexture(img);
       const aspect = canvas.height / canvas.width;
+      const spec = BODY[slot.kind];
       const group = new THREE.Group();
+
       const sc = shadowTexture(aspect);
       const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(sc.width / 512, sc.height / 512),
-        new THREE.MeshBasicMaterial({ map: toTexture(sc), transparent: true, depthWrite: false, opacity: palette.dark ? 0.75 : 0.32 }),
+        new THREE.MeshBasicMaterial({
+          map: toTexture(sc),
+          transparent: true,
+          depthWrite: false,
+          opacity: palette.dark ? 0.75 : 0.32,
+          toneMapped: false,
+        }),
       );
-      shadow.position.set(0, -0.06, -0.02);
+      shadow.position.set(0, -0.06, -spec.depth - 2 * spec.bevel - 0.03);
       shadow.renderOrder = 0;
       group.add(shadow);
+
+      for (const part of makeBody(slot.kind, aspect, palette)) group.add(part);
+
+      // Screen: drawn exactly as captured (no lighting), so colours stay true.
+      // The glass highlight is already painted into the texture.
       const front = new THREE.Mesh(
         new THREE.PlaneGeometry(1, aspect),
-        new THREE.MeshBasicMaterial({ map: toTexture(canvas), transparent: true }),
+        new THREE.MeshBasicMaterial({ map: toTexture(canvas), transparent: true, toneMapped: false }),
       );
-      front.renderOrder = 1;
+      front.position.z = 0.0015;
+      front.renderOrder = 2;
       group.add(front);
       group.userData = { kind: slot.kind, aspect };
       inner.add(group);
@@ -621,8 +718,8 @@ export function createShowcaseRenderer() {
       group.rotation.set(0, THREE.MathUtils.degToRad(slot.ry || 0), 0);
       front.material.opacity = slot.op || 1;
     }
-    inner.position.set(cam.sx, cam.sy, 0);
-    outer.scale.setScalar(cam.zoom);
+    inner.position.set(0, 0, 0);
+    outer.scale.setScalar(1);
     outer.rotation.set(
       THREE.MathUtils.degToRad(cam.rx),
       THREE.MathUtils.degToRad(cam.ry),
@@ -632,10 +729,54 @@ export function createShowcaseRenderer() {
     camera.fov = (2 * Math.atan(500 / cam.lens) * 180) / Math.PI;
     camera.position.set(0, 0, cam.lens);
     camera.lookAt(0, 0, 0);
+    scene.updateMatrixWorld(true);
   };
 
-  const contactShadows = (g, W, H, P) => {
+  // Frames the devices: measures where their corners land on screen and
+  // crops the camera view (setViewOffset) so they fill the target area.
+  // Zoom and Move sliders then nudge that framing.
+  const frame = (W, H, cam, text) => {
+    camera.clearViewOffset();
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const v = new THREE.Vector3();
+    for (const key of Object.keys(meshes)) {
+      const { group } = meshes[key];
+      const a = group.userData.aspect / 2;
+      for (const [x, y] of [[-0.5, -a], [0.5, -a], [-0.5, a], [0.5, a]]) {
+        v.set(x, y, 0);
+        group.localToWorld(v);
+        v.project(camera);
+        const px = ((v.x + 1) / 2) * W;
+        const py = ((1 - v.y) / 2) * H;
+        minX = Math.min(minX, px);
+        maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py);
+        maxY = Math.max(maxY, py);
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+    const area = fitArea(text);
+    const tw = area.w * W;
+    const th = area.h * H;
+    const k = Math.min(tw / (maxX - minX), th / (maxY - minY)) * cam.zoom;
+    const cropW = W / k;
+    const cropH = H / k;
     const s = W / BASE_W;
+    const cx = (minX + maxX) / 2 - (cam.sx * s) / k;
+    const cy = (minY + maxY) / 2 + (cam.sy * s) / k;
+    const targetX = (area.x + area.w / 2) * W;
+    const targetY = (area.y + area.h / 2) * H;
+    camera.setViewOffset(W, H, cx - targetX / k, cy - targetY / k, cropW, cropH);
+    camera.updateProjectionMatrix();
+    return k;
+  };
+
+  const contactShadows = (g, W, H, P, k) => {
     g.save();
     for (const key of Object.keys(meshes)) {
       const { group } = meshes[key];
@@ -644,7 +785,7 @@ export function createShowcaseRenderer() {
       v.project(camera);
       const x = ((v.x + 1) / 2) * W;
       const y = ((1 - v.y) / 2) * H;
-      const w = group.scale.x * outer.scale.x * s * 1.1;
+      const w = group.scale.x * (W / BASE_W) * k * 1.1;
       const q = g.createRadialGradient(x, y, 0, x, y, w / 2);
       q.addColorStop(0, `rgba(0,0,0,${P.dark ? 0.6 : 0.32})`);
       q.addColorStop(1, 'rgba(0,0,0,0)');
@@ -660,23 +801,17 @@ export function createShowcaseRenderer() {
    * opts: { screens, screensVersion, url, palette, look, cam, text|null }
    */
   const render = (target, W, H, opts) => {
-    const { screens, screensVersion, url, palette, look } = opts;
-    let cam = opts.cam;
+    const { screens, screensVersion, url, palette, look, cam } = opts;
     const text = opts.text;
     const hasText = text && (text.name?.trim() || text.description?.trim());
-    if (hasText) {
-      cam = { ...cam, zoom: cam.zoom * 0.88, sy: cam.sy + (text.position === 'bottom' ? 70 : -70), sx: cam.sx + 40 };
-    }
     build(screens, url, palette, screensVersion);
     const g = target.getContext('2d');
     g.clearRect(0, 0, W, H);
     drawBackground(g, W, look, palette);
     place(look, cam);
-    camera.aspect = W / H;
-    camera.updateProjectionMatrix();
+    const k = frame(W, H, cam, hasText ? text : null) || 1;
     renderer.setSize(W, H, false);
-    outer.updateMatrixWorld(true);
-    if (look === 'table') contactShadows(g, W, H, palette);
+    if (look === 'table') contactShadows(g, W, H, palette, k);
     renderer.render(scene, camera);
     g.drawImage(renderer.domElement, 0, 0, W, H);
     g.save();
@@ -690,6 +825,7 @@ export function createShowcaseRenderer() {
 
   const dispose = () => {
     disposeMeshes();
+    environment.dispose();
     renderer.dispose();
     renderer.forceContextLoss?.();
   };
