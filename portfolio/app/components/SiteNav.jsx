@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
@@ -106,7 +106,9 @@ export default function SiteNav() {
   const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
-  const lastSectionRef = useRef(null);
+  // The last section you were in, so its text stays put while the label
+  // slides away on the way back to the top.
+  const [lastActive, setLastActive] = useState("");
   const { items, index } = useSectionItems(active);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 40, restDelta: 0.001 });
@@ -140,6 +142,7 @@ export default function SiteNav() {
         if (el && el.getBoundingClientRect().top <= line) next = section.id;
       }
       setActive((prev) => (prev === next ? prev : next));
+      if (next) setLastActive((prev) => (prev === next ? prev : next));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(read);
@@ -157,8 +160,7 @@ export default function SiteNav() {
   if (!mounted) return null;
 
   const current = SECTIONS.find((section) => section.id === active);
-  if (current) lastSectionRef.current = current;
-  const lastSection = lastSectionRef.current;
+  const lastSection = current || SECTIONS.find((section) => section.id === lastActive) || null;
   const itemName = current ? items[index] || "" : "";
 
   return createPortal(
