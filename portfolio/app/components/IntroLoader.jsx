@@ -12,19 +12,36 @@ export const INTRO_SCRIPT = `(function(){var d=document.documentElement,s='skip'
 export default function IntroLoader() {
   return (
     <div className="intro-loader" role="status" aria-label="Loading">
-      <div className="flex items-start justify-between gap-4" aria-hidden="true">
-        <p className="type-eyebrow flex items-center gap-2">
-          <span className="intro-dot" />
-          Aziz
+      {/* Soft lights drifting behind the glass panel. */}
+      <div className="intro-ambient" aria-hidden="true">
+        <span className="intro-orb intro-orb-1" />
+        <span className="intro-orb intro-orb-2" />
+        <span className="intro-orb intro-orb-3" />
+      </div>
+
+      <div className="intro-glass">
+      <div className="intro-top flex items-start justify-between gap-4" aria-hidden="true">
+        <p className="intro-brand">
+          oaziz<span>.cc</span>
         </p>
-        <p className="type-eyebrow text-[#71717a]">
-          Portfolio · <span className="intro-year">{new Date().getFullYear()}</span>
+        <p className="intro-meta">
+          Busan, KR<span className="intro-sep">/</span>Portfolio{' '}
+          <span className="intro-year">{new Date().getFullYear()}</span>
         </p>
       </div>
 
-      <div aria-hidden="true">
+      <div className="intro-bottom" aria-hidden="true">
         <div className="flex items-end justify-between gap-4">
-          <p className="type-eyebrow">Loading</p>
+          {/* Rolls Design -> Develop -> Deploy; the 4th word repeats the
+              1st so the loop restarts without a jump. */}
+          <div className="intro-words">
+            <div className="intro-words-track">
+              <span>Design</span>
+              <span>Develop</span>
+              <span>Deploy</span>
+              <span>Design</span>
+            </div>
+          </div>
           <p className="flex items-start">
             <span className="intro-count">00</span>
             <span className="intro-percent">%</span>
@@ -33,6 +50,7 @@ export default function IntroLoader() {
         <div className="intro-track">
           <div className="intro-fill" />
         </div>
+      </div>
       </div>
     </div>
   );

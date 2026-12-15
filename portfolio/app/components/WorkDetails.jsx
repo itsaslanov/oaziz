@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
 import {
   getWorkCategoryLabel,
-  getWorkCategoryDotColor,
   normalizeWorkCategory,
 } from "@/app/utils/workCategories";
 import {
@@ -16,27 +16,22 @@ import { PROJECT_QUERY_PARAM } from "@/app/utils/workSlug";
 
 // Same open/close motion as before: backdrop fades, the panel springs up from
 // a slightly smaller scale, then the content staggers in.
-const panelTransition = {
-  type: "spring",
-  stiffness: 230,
-  damping: 30,
-  mass: 0.9,
-};
+const EASE = [0.76, 0, 0.24, 1];
+const panelTransition = { duration: 0.8, ease: EASE };
 
 const contentVariants = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.06, delayChildren: 0.14 },
+    transition: { staggerChildren: 0.07, delayChildren: 0.35 },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 22, filter: "blur(7px)" },
+  hidden: { opacity: 0, y: 18 },
   show: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
   },
 };
 
@@ -93,7 +88,7 @@ function buildStackGroups(work, techList) {
 
 function TechTag({ children }) {
   return (
-    <span className="rounded-md border border-white/[0.12] bg-white/[0.03] px-3 py-1 text-[13px] font-medium text-[#d4d4d8]">
+    <span className="text-[14px] text-neutral-300">
       {children}
     </span>
   );
@@ -201,7 +196,7 @@ function CopyLinkButton({ slug, isKo }) {
       type="button"
       onClick={copyLink}
       aria-label={isKo ? "프로젝트 링크 복사" : "Copy link to this project"}
-      className="fixed right-16 top-4 z-20 inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 outline-none backdrop-blur-md transition-colors duration-150 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 md:absolute md:right-[4.25rem] md:top-5"
+      className="relative inline-flex size-10 items-center justify-center rounded-full border border-white/15 text-white/70 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
     >
       {copied ? <CheckIcon /> : <LinkIcon />}
       <span
@@ -224,7 +219,7 @@ function GitHubIcon() {
   );
 }
 
-export default function WorkDetails({ work, techList = [], closeModal, returnFocusEl }) {
+export default function WorkDetails({ work, techList = [], closeModal, returnFocusEl, nextWork, onNext }) {
   const { locale } = useLanguage();
   const isKo = locale === "ko";
   const titleId = useId();
@@ -240,8 +235,13 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
 
   const status = normalizeWorkStatus(work.status);
   const isLive = status === "live";
+  // Role is sometimes saved as "Role: UI/UX Designer · Tool: Figma"; the
+  // label is already shown, and tools are listed under Stack.
+  const role = (work.role || "").split(/\s+·\s+/)[0].replace(/^[^:]{1,12}:\s*/, "");
+  // Same as the list card: skip a "Project: Company, Year" first line.
+  const description = (work.description || "").replace(/^[^\n]*:\s[^\n]*\n/, "").trim();
   const metaRows = [
-    { label: isKo ? "역할" : "Role", value: work.role },
+    { label: isKo ? "역할" : "Role", value: role },
     { label: isKo ? "연도" : "Year", value: work.year },
     {
       label: isKo ? "상태" : "Status",
@@ -319,199 +319,231 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
     if (event.target === event.currentTarget) closeModal();
   };
 
-  return (
+  const metaLine = [getWorkCategoryLabel(category, locale), work.year]
+    .filter(Boolean)
+    .join(" · ");
+  const titleWords = (work.projectName || "").split(" ");
+
+  if (typeof document === "undefined") return null;
+
+  // Rendered into <body> so it sits above the fixed site nav.
+  return createPortal(
     <motion.div
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/70 backdrop-blur-[8px]"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22 }}
+      className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain"
+      initial={{ backgroundColor: "rgba(0,0,0,0)" }}
+      animate={{ backgroundColor: "rgba(0,0,0,0.75)" }}
+      exit={{ backgroundColor: "rgba(0,0,0,0)" }}
+      transition={{ duration: 0.5 }}
+      onClick={closeOnBackdrop}
     >
-      <div
-        className="flex min-h-full items-start justify-center md:px-6 md:py-12"
-        onClick={closeOnBackdrop}
+      <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={handleTrapKeyDown}
+        className="relative mt-[6vh] min-h-[94vh] w-full overflow-clip rounded-t-[28px] border-t border-white/[0.08] bg-[#0b0b0b] shadow-[0_-30px_80px_rgba(0,0,0,0.6)]"
+        initial={{ y: "100%" }}
+        animate={{ y: "0%" }}
+        exit={{ y: "100%" }}
+        transition={panelTransition}
       >
+        {/* Top bar */}
+        <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#0b0b0b]/80 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-[800px] items-center justify-between px-5 sm:px-6 lg:px-0">
+            <p className="text-[12.5px] font-medium text-neutral-500">
+              {isKo ? "프로젝트" : "Work"}
+              <span className="mx-2 text-neutral-700">/</span>
+              <span className="text-neutral-300">{work.projectName}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              {work.slug && <CopyLinkButton slug={work.slug} isKo={isKo} />}
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={closeModal}
+                aria-label={isKo ? "프로젝트 상세 닫기" : "Close project details"}
+                className="group inline-flex size-10 items-center justify-center rounded-full bg-[#f0efea] text-black outline-none transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] hover:rotate-90 focus-visible:ring-2 focus-visible:ring-white/50"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <motion.div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          onKeyDown={handleTrapKeyDown}
-          // overflow-clip (not hidden) rounds the hero without breaking the
-          // sticky meta panel.
-          className="relative min-h-dvh w-full overflow-clip bg-[#151515] md:min-h-0 md:max-w-[1024px] md:rounded-2xl md:border md:border-white/[0.1]"
-          style={{ transformOrigin: "center top" }}
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.965 }}
-          transition={panelTransition}
+          variants={contentVariants}
+          initial="hidden"
+          animate="show"
+          className="mx-auto max-w-[800px] px-5 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-0"
         >
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={closeModal}
-            aria-label={isKo ? "프로젝트 상세 닫기" : "Close project details"}
-            className="fixed right-4 top-4 z-20 inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 outline-none backdrop-blur-md transition-colors duration-150 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 md:absolute md:right-5 md:top-5"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          {/* Header */}
+          <header className="pt-14 sm:pt-20">
+            <motion.p variants={itemVariants} className="text-[13px] font-medium text-neutral-500 tabular-nums">
+              {metaLine}
+            </motion.p>
+            <h2
+              id={titleId}
+              aria-label={work.projectName}
+              className="mt-4 font-[family-name:var(--font-inter)] text-[40px] font-light leading-[1.02] tracking-[-0.045em] text-white sm:text-[64px]"
             >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-
-          {work.slug && <CopyLinkButton slug={work.slug} isKo={isKo} />}
-
-          <motion.div variants={contentVariants} initial="hidden" animate="show">
-            {work.projectImage && (
-              <motion.div
-                variants={itemVariants}
-                className="aspect-video max-h-[420px] w-full overflow-hidden border-b border-white/[0.08] bg-white/[0.02]"
-              >
-                <motion.img
-                  src={work.projectImage}
-                  alt={work.projectName}
-                  className="h-full w-full object-cover"
-                  initial={{ scale: 1.04 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                />
-              </motion.div>
-            )}
-
-            <div
-              // Right column: 40% on tablets, then a fixed 380px on desktop so a
-              // 4-tag group like "Node.js, Express, Socket.IO, Supabase" fits on
-              // one line.
-              className={`grid gap-10 px-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8 md:grid-cols-[3fr_2fr] md:pb-8 lg:grid-cols-[minmax(0,1fr)_380px] ${
-                work.projectImage ? "pt-8" : "pt-20"
-              }`}
-            >
-              {/* Left: story */}
-              <div className="min-w-0">
-                {/* Same eyebrow as the project list rows. */}
-                <motion.p
-                  variants={itemVariants}
-                  className="type-eyebrow flex items-center gap-2 text-[12px] tracking-[0.12em]"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: getWorkCategoryDotColor(category) }}
-                  />
-                  {getWorkCategoryLabel(category, locale)}
-                </motion.p>
-
-                <motion.h2
-                  id={titleId}
-                  variants={itemVariants}
-                  className="mt-3 text-[30px] font-semibold leading-[1.2] tracking-[-0.02em] text-white sm:text-[32px]"
-                >
-                  {work.projectName}
-                </motion.h2>
-
-                {work.description && (
-                  <motion.p
-                    variants={itemVariants}
-                    className="mt-3 max-w-[62ch] text-base leading-[1.85] text-[#b4b4bb]"
+              {titleWords.map((word, i) => (
+                <span key={i} aria-hidden="true" className="mr-[0.22em] inline-block overflow-hidden pb-[0.08em] align-bottom last:mr-0">
+                  <motion.span
+                    className="inline-block"
+                    initial={{ y: "105%" }}
+                    animate={{ y: "0%" }}
+                    transition={{ duration: 1, ease: EASE, delay: 0.35 + i * 0.06 }}
                   >
-                    {work.description}
-                  </motion.p>
-                )}
-
-                {sections.length > 0 && (
-                  <motion.div variants={itemVariants} className="mt-8 space-y-9">
-                    {sections.map((section, index) => (
-                      <section key={`${section.title}-${index}`}>
-                        {section.title && (
-                          <h3 className="text-[15px] font-semibold text-white">
-                            {section.title}
-                          </h3>
-                        )}
-                        {section.body && (
-                          <p className="mt-2 max-w-[62ch] text-[15px] leading-[1.7] text-[#b4b4bb]">
-                            {section.body}
-                          </p>
-                        )}
-                      </section>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Right: meta panel */}
-              <motion.aside
+                    {word}
+                  </motion.span>
+                </span>
+              ))}
+            </h2>
+            {description && (
+              <motion.p
                 variants={itemVariants}
-                className="border-t border-white/[0.1] pt-8 md:sticky md:top-6 md:self-start md:border-l md:border-t-0 md:pl-8 md:pt-0"
+                className="mt-6 max-w-[640px] whitespace-pre-line text-[17px] leading-[1.7] text-neutral-300 sm:text-[18px]"
               >
-                {metaRows.length > 0 && (
-                  <dl className="grid grid-cols-[88px_1fr] gap-x-4 gap-y-3 text-[15px]">
-                    {metaRows.map((row) => (
-                      <div key={row.label} className="contents">
-                        <dt className="text-[#8a8a8a]">{row.label}</dt>
-                        <dd className="font-normal text-white">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
+                {description}
+              </motion.p>
+            )}
+          </header>
 
-                {stackGroups.length > 0 && (
-                  <div className={`space-y-4 ${metaRows.length > 0 ? "mt-7" : ""}`}>
+          {/* Credits strip */}
+          {(metaRows.length > 0 || stackGroups.length > 0) && (
+            <motion.dl
+              variants={itemVariants}
+              className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-white/[0.08] py-6 sm:grid-cols-4"
+            >
+              {metaRows.map((row) => (
+                <div key={row.label}>
+                  <dt className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">{row.label}</dt>
+                  <dd className="mt-1.5 text-[14px] text-neutral-100">{row.value}</dd>
+                </div>
+              ))}
+            </motion.dl>
+          )}
+
+          {/* Image */}
+          {work.projectImage && (
+            <motion.div
+              variants={itemVariants}
+              className="mt-12 overflow-hidden rounded-[14px] bg-[#111] ring-1 ring-white/[0.06]"
+            >
+              <motion.img
+                src={work.projectImage}
+                alt={work.projectName}
+                className="w-full object-cover"
+                initial={{ scale: 1.08 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
+              />
+            </motion.div>
+          )}
+
+          {/* Write-up: same 220px | content grid as the rest of the site */}
+          {(sections.length > 0 || stackGroups.length > 0) && (
+            <motion.div variants={itemVariants} className="mt-16">
+              {sections.map((section, index) => (
+                <section
+                  key={`${section.title}-${index}`}
+                  className="grid gap-3 border-t border-white/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10"
+                >
+                  <h3 className="text-[15px] font-semibold text-white">{section.title}</h3>
+                  {section.body && (
+                    <p className="whitespace-pre-line text-[15.5px] leading-[1.75] text-neutral-400">
+                      {section.body}
+                    </p>
+                  )}
+                </section>
+              ))}
+
+              {stackGroups.length > 0 && (
+                <section className="grid gap-3 border-t border-white/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10">
+                  <h3 className="text-[15px] font-semibold text-white">{isKo ? "기술 스택" : "Stack"}</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {stackGroups.map((group, index) => (
                       <div key={group.group || index}>
-                        <p className="mb-2 text-sm text-[#8a8a8a]">
-                          {group.group || (isKo ? "기술 스택" : "Tech stack")}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {group.items.map((item) => (
-                            <TechTag key={item}>{item}</TechTag>
+                        {group.group && (
+                          <p className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">{group.group}</p>
+                        )}
+                        <p className="mt-1.5 leading-[1.8]">
+                          {group.items.map((item, i) => (
+                            <span key={item}>
+                              {i > 0 && <span className="mx-2 text-neutral-700">·</span>}
+                              <TechTag>{item}</TechTag>
+                            </span>
                           ))}
-                        </div>
+                        </p>
                       </div>
                     ))}
                   </div>
-                )}
+                </section>
+              )}
+            </motion.div>
+          )}
 
-                {(primaryHref || githubHref) && (
-                  <div className="mt-8 flex gap-2">
-                    {primaryHref && (
-                      <a
-                        href={primaryHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#f0efea] px-4 text-[15px] font-medium text-[#0b0b0b] outline-none transition-colors duration-150 hover:bg-[#e4e4e7] focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#151515]"
-                      >
-                        {primaryLabel}
-                        <ArrowUpRightIcon />
-                      </a>
-                    )}
-                    {githubHref && (
-                      <a
-                        href={githubHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={isKo ? "GitHub에서 소스 보기" : "View source on GitHub"}
-                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-white/20 text-[#d4d4d8] outline-none transition-colors duration-150 hover:border-white/[0.24] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
-                      >
-                        <GitHubIcon />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </motion.aside>
-            </div>
-          </motion.div>
+          {/* Actions */}
+          {(primaryHref || githubHref) && (
+            <motion.div variants={itemVariants} className="mt-10 flex flex-wrap items-center gap-3">
+              {primaryHref && (
+                <a
+                  href={primaryHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#f0efea] pl-6 pr-2 text-[14px] font-medium text-[#0b0b0b] outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]"
+                >
+                  {primaryLabel}
+                  <span className="flex size-8 items-center justify-center rounded-full bg-[#0b0b0b] text-white transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:rotate-45">
+                    <ArrowUpRightIcon />
+                  </span>
+                </a>
+              )}
+              {githubHref && (
+                <a
+                  href={githubHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 px-5 text-[14px] text-neutral-300 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+                >
+                  <GitHubIcon />
+                  {isKo ? "소스 코드" : "Source code"}
+                </a>
+              )}
+            </motion.div>
+          )}
+
+          {/* Next project */}
+          {nextWork && nextWork._id !== work._id && (
+            <motion.button
+              variants={itemVariants}
+              type="button"
+              onClick={onNext}
+              className="group mt-20 block w-full border-t border-white/[0.08] pt-8 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+            >
+              <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+                {isKo ? "다음 프로젝트" : "Next project"}
+              </span>
+              <span className="mt-3 flex items-center justify-between gap-6">
+                <span className="font-[family-name:var(--font-inter)] text-[30px] font-light leading-tight tracking-[-0.04em] text-neutral-400 transition-colors duration-500 group-hover:text-white sm:text-[44px]">
+                  {nextWork.projectName}
+                </span>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-all duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:border-white group-hover:bg-white group-hover:text-black">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-500 group-hover:translate-x-0.5">
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </span>
+              </span>
+            </motion.button>
+          )}
         </motion.div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </motion.div>,
+    document.body
   );
 }

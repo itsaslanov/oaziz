@@ -11,9 +11,6 @@ import {
 import {
   AnimatePresence,
   motion,
-  useMotionTemplate,
-  useMotionValue,
-  useSpring,
 } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
 import { usePortfolioData } from "@/app/context/PortfolioDataContext";
@@ -25,6 +22,7 @@ import {
 import {
   closeProjectInUrl,
   getProjectTrigger,
+  switchProjectInUrl,
   isPlainLeftClick,
   openProjectInUrl,
   useProjectSlug,
@@ -143,7 +141,7 @@ function CategoryEyebrow({ category, label }) {
 const TAG_CHIP_CLASS =
   "inline-block h-6 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium leading-[22px]";
 // Tech tag chip as shown on the project cards (also used by FeaturedProject).
-export const TECH_TAG_CLASS = `${TAG_CHIP_CLASS} border-[#1f2350] bg-[#0f1124] text-[#9aa1ff]`;
+export const TECH_TAG_CLASS = `${TAG_CHIP_CLASS} border-white/10 bg-white/[0.03] text-neutral-300`;
 
 function MoreTechPopover({ tags, locale }) {
   const [open, setOpen] = useState(false);
@@ -276,110 +274,78 @@ function ArrowRightIcon() {
   );
 }
 
-function WorkRow({
-  card,
-  index,
-  locale,
-  maxTags,
-  canShowHoverPreview,
-  setPreview,
-  openDetails,
-}) {
-  const rowRef = useRef(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const spotlightOpacity = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 180, damping: 28 });
-  const y = useSpring(rawY, { stiffness: 180, damping: 28 });
-  const spotlight = useMotionTemplate`radial-gradient(360px circle at ${x}px ${y}px, rgba(47, 68, 206, 0.14), rgba(255, 255, 255, 0.03) 42%, transparent 74%)`;
+function WorkRow({ card, index, locale, openDetails }) {
   const category = normalizeWorkCategory(card.workCategory);
   const categoryLabel = getWorkCategoryLabel(category, locale);
-  const techList = parseTechList(card.usedTech);
-
-  const handlePointerMove = (event) => {
-    const rect = rowRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    rawX.set(event.clientX - rect.left);
-    rawY.set(event.clientY - rect.top);
-    spotlightOpacity.set(1);
-  };
+  const techList = parseTechList(card.usedTech).slice(0, 3);
+  const meta = [categoryLabel, card.year].filter(Boolean).join(" · ");
+  // First line of some descriptions is a "Project: Company, Year" header;
+  // the meta line already says that, so the card skips it.
+  const description = (card.description || "").replace(/^[^\n]*:\s[^\n]*\n/, "").trim();
 
   // A real link: plain left-click opens the details modal; modified or
   // middle clicks (and no-JS) go straight to the project.
-  const handleReadMoreClick = (event) => {
+  const handleClick = (event) => {
     if (!isPlainLeftClick(event)) return;
-
     event.preventDefault();
-    setPreview(null);
     openDetails(card, event.currentTarget);
   };
 
   return (
-    <motion.article
-      ref={rowRef}
+    <motion.li
+      data-nav-item={card.projectName}
       custom={index}
       variants={rowMotion}
       initial="hidden"
       animate="show"
-      // Every row, including the last, has a divider: the last one closes
-      // the list so the footer below reads as a separate section.
-      className="group relative border-b border-[#1c1c1c]"
-      onPointerMove={handlePointerMove}
-      onMouseEnter={() => {
-        if (canShowHoverPreview() && card.projectImage) setPreview(card);
-      }}
-      onMouseLeave={() => {
-        spotlightOpacity.set(0);
-        setPreview(null);
-      }}
+      className="peer/row border-b border-[#1c1c1c]"
     >
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{ background: spotlight, opacity: spotlightOpacity }}
-      />
-
-      <div className="relative z-10 grid gap-5 px-4 py-6 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:items-center sm:gap-7 sm:px-6 sm:py-7">
-        <div className="aspect-video w-full overflow-hidden rounded-md border border-[#262626] bg-[#0a0a0a] sm:aspect-auto sm:h-[84px] sm:w-[120px]">
+      <a
+        href={card.projectPreview || "#"}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleClick}
+        className="group grid gap-5 py-8 outline-none transition-opacity duration-500 group-hover/list:opacity-40 hover:opacity-100! focus-visible:opacity-100! focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-4 focus-visible:ring-offset-black md:grid-cols-[220px_minmax(0,1fr)_auto] md:items-center md:gap-10"
+      >
+        <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-[#0d0d0d] ring-1 ring-white/[0.06]">
           {card.projectImage && (
             <img
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.05]"
               src={card.projectImage}
-              alt={card.projectName}
+              alt=""
+              loading="lazy"
             />
           )}
         </div>
 
-        <div className="min-w-0 sm:max-w-[500px]">
-          <CategoryEyebrow
-            category={category}
-            label={categoryLabel}
-          />
-
-          <h3 className="type-item-title mt-2 line-clamp-2 sm:line-clamp-1">
+        <div className="min-w-0">
+          <p className="text-[12px] font-medium text-neutral-500 tabular-nums">{meta}</p>
+          <h3 className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-white sm:text-[22px]">
             {card.projectName}
           </h3>
-
-          <p className="type-body mt-1.5 line-clamp-2 min-h-[3.2em]">
-            {card.description}
-          </p>
-
-          <TechTags tags={techList} locale={locale} maxTags={maxTags} />
+          {description && (
+            <p className="mt-2 line-clamp-2 text-[14.5px] leading-[1.65] text-neutral-400">
+              {description}
+            </p>
+          )}
+          {techList.length > 0 && (
+            <p className="mt-3 text-[12.5px] text-neutral-500">
+              {techList.join("  ·  ")}
+            </p>
+          )}
         </div>
 
-        <a
-          href={card.projectPreview || "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={handleReadMoreClick}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#2a2a2a] bg-transparent px-4 text-sm font-medium text-white outline-none transition-colors duration-150 hover:border-[#52525b] focus-visible:border-[#52525b] focus-visible:ring-2 focus-visible:ring-white/20 sm:w-auto"
+        <span
+          aria-hidden="true"
+          className="hidden size-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:border-white group-hover:bg-white group-hover:text-black md:flex"
         >
-          {locale === "ko" ? "자세히 보기" : "Read more"}
-          <ArrowRightIcon />
-        </a>
-      </div>
-    </motion.article>
+          <span className="transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-rotate-45">
+            <ArrowRightIcon />
+          </span>
+        </span>
+        <span className="sr-only">{locale === "ko" ? "자세히 보기" : "Read more"}</span>
+      </a>
+    </motion.li>
   );
 }
 
@@ -467,10 +433,12 @@ export default function WorkComponent({ maxTags = 3 }) {
   const selectedWork = selectedSlug
     ? work.find((card) => card.slug === selectedSlug) || null
     : null;
-  const [preview, setPreview] = useState(null);
 
-  // The featured project has its own card above, so it's left out here.
-  const listedWork = work.filter((card) => card.slug !== FEATURED_PROJECT_SLUG);
+  // Myspeak (the main project) is pinned to the top of the list.
+  const listedWork = [
+    ...work.filter((card) => card.slug === FEATURED_PROJECT_SLUG),
+    ...work.filter((card) => card.slug !== FEATURED_PROJECT_SLUG),
+  ];
   const filterCounts = {
     all: listedWork.length,
     design: listedWork.filter((card) => normalizeWorkCategory(card.workCategory) === "design").length,
@@ -482,6 +450,14 @@ export default function WorkComponent({ maxTags = 3 }) {
     matchesWorkFilter(card, activeFilter)
   );
 
+  // "Next project" inside the details sheet: the following project in the
+  // list, wrapping round to the first.
+  const selectedIndex = selectedWork
+    ? listedWork.findIndex((card) => card._id === selectedWork._id)
+    : -1;
+  const nextWork =
+    selectedIndex >= 0 ? listedWork[(selectedIndex + 1) % listedWork.length] : null;
+
   // The "Read more" link that opened the modal gets focus back on close.
   const openDetails = (card, trigger) => {
     openProjectInUrl(card.slug, trigger);
@@ -489,26 +465,9 @@ export default function WorkComponent({ maxTags = 3 }) {
   // Stable so the modal's open/close effect doesn't re-run on every render.
   const closeDetails = useCallback(() => closeProjectInUrl(), []);
 
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const springX = useSpring(x, { damping: 18, stiffness: 170 });
-  const springY = useSpring(y, { damping: 18, stiffness: 170 });
-
-  const canShowHoverPreview = () =>
-    typeof window !== "undefined" &&
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  const handleMouseMove = (event) => {
-    if (!canShowHoverPreview()) return;
-
-    x.set(event.clientX + 22);
-    y.set(event.clientY + 22);
-  };
-
   return (
     <motion.section
-      onMouseMove={handleMouseMove}
+      id="work"
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-90px" }}
@@ -518,7 +477,7 @@ export default function WorkComponent({ maxTags = 3 }) {
         variants={sectionMotion}
       >
         <div className="sm:pb-3">
-          <SectionHeading index="03">
+          <SectionHeading index="02">
             {locale === "ko" ? "프로젝트" : "Work"}
           </SectionHeading>
         </div>
@@ -529,7 +488,6 @@ export default function WorkComponent({ maxTags = 3 }) {
           activeFilter={activeFilter}
           panelId={panelId}
           onChange={(value) => {
-            setPreview(null);
             setActiveFilter(value);
           }}
         />
@@ -544,21 +502,22 @@ export default function WorkComponent({ maxTags = 3 }) {
           <p className="px-3.5 py-5 text-sm font-semibold text-neutral-500 sm:px-5">
             {locale === "ko" ? "\uc774 \ubdf0\uc5d0 \ud45c\uc2dc\ud560 \uc791\uc5c5\uc774 \uc544\uc9c1 \uc5c6\uc2b5\ub2c8\ub2e4." : "No posts in this view yet."}
           </p>
-        ) : filteredWork.map((card, index) => (
-          <WorkRow
-            key={card._id}
-            card={card}
-            index={index}
-            locale={locale}
-            maxTags={maxTags}
-            canShowHoverPreview={canShowHoverPreview}
-            setPreview={setPreview}
-            openDetails={openDetails}
-          />
-        ))}
+        ) : (
+          <ul className="group/list">
+            {filteredWork.map((card, index) => (
+              <WorkRow
+                key={card._id}
+                card={card}
+                index={index}
+                locale={locale}
+                openDetails={openDetails}
+              />
+            ))}
+          </ul>
+        )}
       </div>
 
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {selectedWork && (
           <WorkDetails
             key={selectedWork._id}
@@ -566,31 +525,12 @@ export default function WorkComponent({ maxTags = 3 }) {
             techList={parseTechList(selectedWork.usedTech)}
             closeModal={closeDetails}
             returnFocusEl={getProjectTrigger()}
+            nextWork={nextWork}
+            onNext={() => switchProjectInUrl(nextWork?.slug)}
           />
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {preview && (
-          <motion.div
-            className="pointer-events-none fixed left-0 top-0 z-20 hidden w-80 overflow-hidden rounded-sm border border-white/[0.12] bg-black/70 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md md:block"
-            style={{ x: springX, y: springY }}
-            initial={{ opacity: 0, scale: 0.92, filter: "blur(8px)" }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.94, filter: "blur(8px)" }}
-            transition={{ duration: 0.18 }}
-          >
-            <img
-              className="aspect-[16/10] w-full object-cover grayscale-[0.2]"
-              src={preview.projectImage}
-              alt={preview.projectName}
-            />
-            <div className="border-t border-white/[0.08] px-3 py-2">
-              <p className="text-sm font-bold text-white">{preview.projectName}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.section>
   );
 }

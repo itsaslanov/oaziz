@@ -12,7 +12,8 @@ import { useLanguage } from '@/app/context/LanguageContext';
 // <html data-intro-mode="switch"> marks a switch run (globals.css).
 
 const HOLD_AT_100_MS = 200;
-const EXIT_MS = 500; // page fade/slide (overlay fade is 400ms, CSS)
+const EXIT_MS = 500; // language switch: page fade (overlay fade is 400ms, CSS)
+const INTRO_EXIT_MS = 1150; // first visit: text lifts, then the curtain pulls up (CSS)
 const REDUCED_EXIT_MS = 150;
 const TWEEN_MS = 450; // counter catch-up per progress step
 
@@ -99,7 +100,8 @@ function createLoaderRun(root, { steps, minVisibleMs, maxVisibleMs, startedAt, o
     if (exiting || stopped) return;
     exiting = true;
     root.dataset.intro = 'leaving';
-    timers.push(setTimeout(finishPage, reduceMotion ? REDUCED_EXIT_MS : EXIT_MS));
+    const exitMs = root.dataset.introMode === 'switch' ? EXIT_MS : INTRO_EXIT_MS;
+    timers.push(setTimeout(finishPage, reduceMotion ? REDUCED_EXIT_MS : exitMs));
   };
 
   // Once at 100: hold briefly, but never leave before the minimum time.

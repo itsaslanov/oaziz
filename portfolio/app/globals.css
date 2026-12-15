@@ -294,3 +294,213 @@ body {
   object-fit: contain !important;   /* show the whole image, don't crop */
   background: #050607;   /* fills the empty space above and below */
 }
+/* ---- Final polish ------------------------------------------------------ */
+
+/* Anchor links glide, and land below the fixed nav. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+#experience, #work, #contact { scroll-margin-top: 72px; }
+
+/* Faint film grain so the black has texture instead of feeling flat. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::after { animation: grain 1.2s steps(4) infinite; }
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-2%, -1%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Text selection in the site's neutral palette. */
+::selection { background: rgba(255, 255, 255, 0.9); color: #000; }
+
+/* ---- Loading screen v2 (overrides the block above) ---------------------
+   Brand top, rolling "Design / Develop / Deploy" + counter bottom.
+   First visit exits as a curtain: the text lifts away, then the black
+   panel pulls up and reveals the page from the bottom. A language switch
+   keeps the quick fade. */
+
+.intro-brand {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.intro-brand span { color: #71717a; }
+
+.intro-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
+}
+.intro-sep { margin: 0 8px; color: #3f3f46; }
+
+.intro-words {
+  height: 1.1em;
+  overflow: hidden;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: #d4d4d8;
+  margin-bottom: 4px;
+}
+.intro-words-track { display: flex; flex-direction: column; }
+.intro-words-track span { display: block; height: 1.1em; }
+
+.intro-count { font-weight: 200; }
+
+/* First paint: top and bottom rise in. */
+.intro-top,
+.intro-bottom {
+  animation: intro-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.intro-bottom { animation-delay: 120ms; }
+
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-words-track {
+    animation: intro-roll 2.4s cubic-bezier(0.76, 0, 0.24, 1) infinite;
+  }
+
+  /* Curtain exit (first visit only). */
+  html[data-intro="leaving"]:not([data-intro-mode="switch"]) .intro-loader {
+    opacity: 1;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 900ms cubic-bezier(0.76, 0, 0.24, 1) 200ms;
+  }
+  html:not([data-intro-mode="switch"]) .intro-loader {
+    clip-path: inset(0 0 0 0);
+  }
+  html[data-intro="leaving"]:not([data-intro-mode="switch"]) .intro-top,
+  html[data-intro="leaving"]:not([data-intro-mode="switch"]) .intro-bottom {
+    opacity: 0;
+    transform: translateY(-40px);
+    transition:
+      opacity 450ms ease,
+      transform 700ms cubic-bezier(0.76, 0, 0.24, 1);
+    animation: none;
+  }
+
+  /* The page sits still under the curtain instead of fading in. */
+  html[data-intro="leaving"]:not([data-intro-mode="switch"]) .intro-page {
+    transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes intro-roll {
+  0%, 22% { transform: translateY(0); }
+  33%, 55% { transform: translateY(-25%); }
+  66%, 88% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+
+@media (max-width: 639px) {
+  .intro-words { font-size: 26px; }
+  .intro-meta .intro-sep,
+  .intro-meta { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-top,
+  .intro-bottom { animation: none; }
+}
+
+/* ---- Loading screen v3: frosted glass ----------------------------------
+   Lights drift behind a rounded glass panel; the panel blurs them. */
+
+.intro-loader { padding: 16px; }
+
+.intro-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(18px);
+  will-change: transform;
+}
+.intro-orb-1 {
+  width: 46vmax; height: 46vmax;
+  left: -10vmax; top: -14vmax;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 60%, transparent 70%);
+}
+.intro-orb-2 {
+  width: 38vmax; height: 38vmax;
+  right: -12vmax; bottom: -16vmax;
+  background: radial-gradient(circle at 60% 40%, rgba(212,212,216,0.18), rgba(212,212,216,0.03) 60%, transparent 70%);
+}
+.intro-orb-3 {
+  width: 22vmax; height: 22vmax;
+  left: 52%; top: 38%;
+  background: radial-gradient(circle, rgba(255,255,255,0.14), transparent 68%);
+}
+
+.intro-glass {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 36px 32px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -1px 0 rgba(255,255,255,0.03),
+    0 30px 80px rgba(0,0,0,0.6);
+  backdrop-filter: blur(40px) saturate(140%);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-orb-1 { animation: orb-a 9s ease-in-out infinite alternate; }
+  .intro-orb-2 { animation: orb-b 11s ease-in-out infinite alternate; }
+  .intro-orb-3 { animation: orb-c 7s ease-in-out infinite alternate; }
+
+  /* The panel settles in on first paint. */
+  .intro-glass { animation: glass-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
+@keyframes orb-a { to { transform: translate(18vw, 22vh) scale(1.1); } }
+@keyframes orb-b { to { transform: translate(-22vw, -18vh) scale(0.92); } }
+@keyframes orb-c { to { transform: translate(-30vw, 14vh) scale(1.3); } }
+@keyframes glass-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 639px) {
+  .intro-loader { padding: 10px; }
+  .intro-glass { padding: 20px 20px 24px; border-radius: 18px; }
+}
+
+/* Rolling words: taller rows so descenders (the g in "Design") never peek
+   into the next row. */
+.intro-words { height: 1.3em; line-height: 1.3; }
+.intro-words-track span { height: 1.3em; }
+

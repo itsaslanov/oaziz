@@ -39,6 +39,7 @@ export default function Footer({
 
   return (
     <motion.footer
+      id="contact"
       // px matches the project cards so content lines up with the thumbnails.
       // The last project row's divider closes the list; this space then
       // separates the footer as its own section.

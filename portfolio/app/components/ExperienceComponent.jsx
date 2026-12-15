@@ -1,244 +1,183 @@
 "use client";
 
-import {
-  useMotionTemplate,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-  motion,
-} from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import React, { useMemo } from "react";
 import { useLanguage } from "@/app/context/LanguageContext";
 import { usePortfolioData } from "@/app/context/PortfolioDataContext";
 import { formatDateRange } from "../utils/formatDateRange";
 import SectionHeading from "./SectionHeading";
-const headerMotion = {
-  hidden: { opacity: 0, y: 18, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-  },
-};
 
-const itemMotion = {
-  hidden: { opacity: 0, y: 26, filter: "blur(10px)" },
-  show: (index) => ({
+const fadeUp = {
+  hidden: { opacity: 0, y: 14 },
+  show: (index = 0) => ({
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
-    transition: {
-      duration: 0.62,
-      delay: index * 0.04,
-      ease: [0.22, 1, 0.36, 1],
-    },
+    transition: { duration: 0.5, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] },
   }),
 };
 
-// company (eyebrow) → role (item-title) → date range (meta), 8px apart.
-function EntryHeading({ className, entryNumber, item, dateRange }) {
+// Whole months between two dates, counting the start month.
+function monthsBetween(start, end) {
+  const s = new Date(start);
+  const e = end ? new Date(end) : new Date();
+  return Math.max(
+    1,
+    (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1
+  );
+}
+
+function formatDuration(months, locale) {
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  if (locale === "ko") {
+    return [y && `${y}년`, m && `${m}개월`].filter(Boolean).join(" ");
+  }
+  return [
+    y && `${y} yr${y > 1 ? "s" : ""}`,
+    m && `${m} mo${m > 1 ? "s" : ""}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+// Back-to-back roles at the same company become one block, so a promotion
+// reads as growth instead of two unrelated jobs.
+function groupByCompany(items) {
+  const groups = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.company === item.company) {
+      last.roles.push(item);
+    } else {
+      groups.push({ company: item.company, roles: [item] });
+    }
+  }
+  return groups.map((group) => {
+    const starts = group.roles.map((r) => new Date(r.periodStart).getTime());
+    const hasOpenEnd = group.roles.some((r) => !r.periodEnd);
+    const ends = group.roles.map((r) => new Date(r.periodEnd).getTime());
+    return {
+      ...group,
+      start: new Date(Math.min(...starts)),
+      end: hasOpenEnd ? null : new Date(Math.max(...ends)),
+      current: hasOpenEnd,
+    };
+  });
+}
+
+function Role({ role, locale, showLine }) {
+  const current = !role.periodEnd;
   return (
-    <div className={`min-w-0 flex-col gap-2 text-left ${className}`}>
-      <p className="type-eyebrow">
-        <span className="mr-2 text-[#71717a]">{entryNumber}</span>
-        {item.company}
-      </p>
-      <h3 className="type-item-title">{item.title}</h3>
-      <p className="type-meta">{dateRange}</p>
+    <div className="relative pl-6">
+      {/* small marker + connector between roles at one company */}
+      <span
+        aria-hidden="true"
+        className={`absolute left-0 top-[9px] size-[7px] rounded-full ${
+          current ? "bg-emerald-400" : "bg-neutral-600"
+        }`}
+      />
+      {showLine && (
+        <span
+          aria-hidden="true"
+          className="absolute left-[3px] top-[22px] bottom-[-26px] w-px bg-neutral-800"
+        />
+      )}
+
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+        <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-white">
+          {role.title}
+        </h3>
+        <p className="shrink-0 text-[13px] text-neutral-500 tabular-nums">
+          {formatDateRange(role.periodStart, role.periodEnd, locale)}
+          <span className="mx-1.5 text-neutral-700">·</span>
+          {formatDuration(monthsBetween(role.periodStart, role.periodEnd), locale)}
+        </p>
+      </div>
+
+      {role.description && (
+        <p className="mt-2.5 max-w-[620px] text-[14.5px] leading-[1.7] text-neutral-400">
+          {role.description}
+        </p>
+      )}
+
+      {current && (
+        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-0.5 text-[11.5px] font-medium text-neutral-300">
+          <span className="size-1.5 rounded-full bg-emerald-400" />
+          {locale === "ko" ? "현재 진행 중" : "Currently here"}
+        </span>
+      )}
     </div>
   );
 }
 
-function ExperienceGlassCard({ item, index, locale }) {
-  const cardRef = useRef(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const opacity = useMotionValue(0);
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 180, damping: 28 });
-  const y = useSpring(rawY, { stiffness: 180, damping: 28 });
-  const rotateX = useSpring(rawRotateX, { stiffness: 180, damping: 24 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 180, damping: 24 });
-  const spotlight = useMotionTemplate`radial-gradient(360px circle at ${x}px ${y}px, rgba(47, 68, 206, 0.18), rgba(255, 255, 255, 0.035) 42%, transparent 74%)`;
-  const entryNumber = String(index + 1).padStart(2, "0");
-  const dateRange = formatDateRange(item.periodStart, item.periodEnd, locale);
-
-  const handlePointerMove = (event) => {
-    const rect = cardRef.current?.getBoundingClientRect();
-
-    if (!rect) return;
-
-    const localX = event.clientX - rect.left;
-    const localY = event.clientY - rect.top;
-
-    rawX.set(localX);
-    rawY.set(localY);
-    rawRotateY.set(((localX - rect.width / 2) / rect.width) * 2.4);
-    rawRotateX.set(((rect.height / 2 - localY) / rect.height) * 2.4);
-    opacity.set(1);
-  };
-
-  const handlePointerLeave = () => {
-    opacity.set(0);
-    rawRotateX.set(0);
-    rawRotateY.set(0);
-  };
-
+function CompanyBlock({ group, index, locale }) {
+  const total = formatDuration(monthsBetween(group.start, group.end), locale);
   return (
-    <motion.article
+    <motion.li
+      data-nav-item={group.company}
       custom={index}
-      variants={itemMotion}
+      variants={fadeUp}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "-80px" }}
-      className="group flex justify-start py-8 md:gap-6"
+      viewport={{ once: true, margin: "-60px" }}
+      className="grid gap-5 border-t border-white/[0.07] py-9 first:border-t-0 md:grid-cols-[220px_1fr] md:gap-10"
     >
-      <div className="sticky top-40 z-40 flex max-w-xs flex-col items-center self-start md:w-[300px] md:max-w-none md:shrink-0 md:flex-row">
-        <div className="absolute -left-[6px] top-0 flex size-5 items-center justify-center rounded-full bg-black">
-          <motion.div
-            className="relative size-[12px] rounded-full border border-white/20 bg-black/70 shadow-[0_0_22px_rgba(47,68,206,0.45)] backdrop-blur"
-            whileInView={{ scale: [0.8, 1.15, 1] }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: index * 0.05 }}
-          >
-            <span className="absolute inset-[3px] rounded-full bg-[#2F44CE]" />
-            <motion.span
-              className="absolute inset-[-5px] rounded-full border border-[#2F44CE]/25"
-              animate={{ scale: [0.72, 1.45], opacity: [0.55, 0] }}
-              transition={{
-                duration: 1.8,
-                delay: index * 0.18,
-                repeat: Infinity,
-                repeatDelay: 2.2,
-                ease: "easeOut",
-              }}
-            />
-          </motion.div>
-        </div>
-
-        <EntryHeading
-          className="hidden md:flex md:pl-10"
-          entryNumber={entryNumber}
-          item={item}
-          dateRange={dateRange}
-        />
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-semibold text-white">{group.company}</p>
+        <p className="text-[13px] text-neutral-500">
+          {group.start.getFullYear()} – {group.current ? (locale === "ko" ? "현재" : "now") : group.end.getFullYear()}
+          {group.roles.length > 1 && (
+            <>
+              <span className="mx-1.5 text-neutral-700">·</span>
+              {total}
+            </>
+          )}
+        </p>
       </div>
 
-      <div className="relative min-w-0 flex-1 pl-7 md:pl-0">
-        <EntryHeading
-          className="mb-4 flex md:hidden"
-          entryNumber={entryNumber}
-          item={item}
-          dateRange={dateRange}
-        />
-
-        <motion.div
-          ref={cardRef}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          className="relative overflow-hidden rounded-sm border border-white/[0.055] bg-black/20 p-3.5 backdrop-blur-sm transition-colors duration-150 group-hover:border-white/[0.1] group-hover:bg-white/[0.018] p-6"
-          whileHover={{ y: -3, scale: 1.006 }}
-          transition={{ type: "spring", stiffness: 240, damping: 22 }}
-          style={{
-            rotateX,
-            rotateY,
-            transformPerspective: 1200,
-            transformStyle: "preserve-3d",
-          }}
-        >
-          <motion.div
-            className="pointer-events-none absolute inset-0"
-            style={{ background: spotlight, opacity }}
+      <div className="flex flex-col gap-7">
+        {group.roles.map((role, i) => (
+          <Role
+            key={role._id}
+            role={role}
+            locale={locale}
+            showLine={i < group.roles.length - 1}
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
-          <div className="pointer-events-none absolute left-2 top-2 size-4 border-l border-t border-white/[0.12] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
-          <div className="pointer-events-none absolute bottom-2 right-2 size-4 border-b border-r border-white/[0.12] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
-
-          <p className="type-body relative z-10">
-            {item.description}
-          </p>
-
-        </motion.div>
+        ))}
       </div>
-    </motion.article>
+    </motion.li>
   );
 }
 
 export function ExperienceComponent() {
-  const ref = useRef(null);
-  const containerRef = useRef(null);
-  const [height, setHeight] = useState(0);
-
   const { locale } = useLanguage();
   const { data } = usePortfolioData();
-  const { experience: items } = data;
+  const groups = useMemo(() => groupByCompany(data.experience || []), [data.experience]);
 
-  useEffect(() => {
-    if (ref.current) {
-      const rect = ref.current.getBoundingClientRect();
-      setHeight(rect.height);
-    }
-  }, [items]);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start 12%", "end 54%"],
-  });
-
-  const heightTransform = useTransform(scrollYProgress, [0, 1], [0, height]);
-  const opacityTransform = useTransform(scrollYProgress, [0, 0.12], [0, 1]);
   return (
-    <section className="c-space section-spacing relative mb-14 md:mb-0" ref={containerRef}>
+    <section id="experience" className="relative pt-24 md:pt-32">
       <motion.div
-        className="mb-6 flex items-end justify-between gap-4 md:mb-[36px]"
-        variants={headerMotion}
+        className="flex items-end justify-between gap-4 border-b border-[#1c1c1c] pb-3"
+        variants={fadeUp}
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, margin: "-80px" }}
       >
-        <div>
-          <SectionHeading index="02">
-            {locale === "ko" ? "경력" : "Experience"}
-          </SectionHeading>
-        </div>
-        <span className="hidden text-[13px] text-[#8a8a8a] tabular-nums sm:inline">
-          {items.length} {locale === "ko" ? "개" : "items"}
-        </span>
+        <SectionHeading index="01">
+          {locale === "ko" ? "경력" : "Experience"}
+        </SectionHeading>
       </motion.div>
 
-      <div ref={ref} className="relative mb-8 md:mb-[40px]">
-        {items.map((item, index) => (
-          <ExperienceGlassCard
-            key={item._id}
-            item={item}
+      <ol className="mb-10 md:mb-16">
+        {groups.map((group, index) => (
+          <CompanyBlock
+            key={`${group.company}-${index}`}
+            group={group}
             index={index}
             locale={locale}
           />
         ))}
-
-        <div
-          style={{ height: `${height}px` }}
-          className="absolute left-[3px] top-0 w-px overflow-hidden bg-[linear-gradient(to_bottom,var(--tw-gradient-stops))] from-transparent from-[0%] via-neutral-800 to-transparent to-[99%] [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] md:left-[3px]"
-        >
-          <motion.div
-            style={{
-              height: heightTransform,
-              opacity: opacityTransform,
-            }}
-            className="absolute inset-x-0 top-0 w-[2px] rounded-full bg-gradient-to-t from-[#2F44CE] via-white/25 to-transparent"
-          />
-          <motion.div
-            style={{
-              y: heightTransform,
-              opacity: opacityTransform,
-            }}
-            className="absolute -left-[5px] top-0 size-3 rounded-full border border-[#2F44CE]/40 bg-black shadow-[0_0_24px_rgba(47,68,206,0.7)]"
-          />
-        </div>
-      </div>
+      </ol>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { Inter, Open_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import TopLoader from "./components/TopLoader";
 import IntroLoader, { INTRO_SCRIPT } from "./components/IntroLoader";
@@ -6,17 +6,28 @@ import { LanguageProvider } from "./context/LanguageContext";
 import { LoaderProvider } from '@/app/context/LoaderContext';
 import ClientEffects from "./components/ClientEffects";
 
-const openSans = Open_Sans({
+// Fonts are bundled in app/fonts (SIL Open Font License) instead of being
+// fetched from Google at build time, so the build never depends on the
+// network.
+const openSans = localFont({
   variable: "--font-open-sans",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  display: "swap",
+  src: [
+    { path: "./fonts/open-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/open-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/open-sans-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
 });
 
-// Only for the loading screen's counter (light weights).
-const inter = Inter({
+// Thin weights: the loader's counter, the hero name and big titles.
+const inter = localFont({
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["200", "300"],
+  display: "swap",
+  src: [
+    { path: "./fonts/inter-latin-200-normal.woff2", weight: "200", style: "normal" },
+    { path: "./fonts/inter-latin-300-normal.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/inter-latin-400-normal.woff2", weight: "400", style: "normal" },
+  ],
 });
 
 export const metadata = {

@@ -55,6 +55,14 @@ export function openProjectInUrl(slug, trigger = null) {
   window.dispatchEvent(new Event(PROJECT_URL_CHANGE_EVENT));
 }
 
+// Move from one open project to another without adding a history entry,
+// so closing still returns straight to the page.
+export function switchProjectInUrl(slug) {
+  if (!slug || readProjectSlug() === slug) return;
+  window.history.replaceState(window.history.state, "", projectUrl(slug));
+  window.dispatchEvent(new Event(PROJECT_URL_CHANGE_EVENT));
+}
+
 export function closeProjectInUrl() {
   if (!readProjectSlug()) return;
 

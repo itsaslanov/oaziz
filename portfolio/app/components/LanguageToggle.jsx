@@ -1,69 +1,35 @@
 'use client';
 
 import { useLanguage } from '@/app/context/LanguageContext';
-import { motion } from 'framer-motion';
 
-const inactiveBackground = 'rgba(255, 255, 255, 0)';
-
+// Quiet text toggle: "KO / EN". The active language is white.
 export default function LanguageToggle({ className = '' }) {
-
   // selectedLocale flips immediately on click, while the page fades out.
   const { selectedLocale: locale, setLanguage } = useLanguage();
 
-  const handleChange = (lang) => {
-    if (lang === locale) return;
-
-    setLanguage(lang);
-  };
-
-  const buttonStyle = (active) => ({
-    padding: '5px 9px',
-    borderRadius: 999,
-    fontSize: 11,
-    fontWeight: 600,
-    border: 'none',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    background: active ? '#fff' : inactiveBackground,
-    color: active ? '#000' : '#aaa',
-  });
-
   return (
     <div
-      className={className}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flexShrink: 0,
-        gap: 4,
-        padding: 3,
-        maxWidth: '100%',
-        borderRadius: 999,
-        background: 'rgba(0,0,0,0.4)',
-        backdropFilter: 'blur(2.5px)',
-        zIndex: 1
-      }}
+      role="group"
+      aria-label="Language"
+      className={`flex items-center gap-1.5 text-[12px] font-medium tracking-[0.04em] ${className}`}
     >
-      {['ko', 'en'].map((lang) => {
+      {['ko', 'en'].map((lang, i) => {
         const active = locale === lang;
-
         return (
-          <motion.button
-            key={lang}
-            type="button"
-            aria-label={lang === 'ko' ? 'Korean' : 'English'}
-            onClick={() => handleChange(lang)}
-            whileTap={{ scale: 0.92 }}
-            whileHover={{ scale: 1.05 }}
-            animate={{
-              backgroundColor: active ? '#ffffff' : inactiveBackground,
-              color: active ? '#000000' : '#aaa',
-            }}
-            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-            style={buttonStyle(active)}
-          >
-            {lang === 'ko' ? <span lang="ko">한국어</span> : 'EN'}
-          </motion.button>
+          <span key={lang} className="flex items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true" className="text-neutral-700">/</span>}
+            <button
+              type="button"
+              aria-pressed={active}
+              aria-label={lang === 'ko' ? '한국어' : 'English'}
+              onClick={() => !active && setLanguage(lang)}
+              className={`rounded px-0.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40 ${
+                active ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+              }`}
+            >
+              {lang === 'ko' ? <span lang="ko">한국어</span> : 'EN'}
+            </button>
+          </span>
         );
       })}
     </div>
