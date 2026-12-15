@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   WORK_CATEGORY_OPTIONS,
   getWorkCategoryLabel,
@@ -22,6 +23,16 @@ import {
   TrashIcon,
 } from './AdminActionIcons';
 import AdminDataLoader from './AdminDataLoader';
+
+// three.js is only downloaded when the studio is opened.
+const ShowcaseStudio = dynamic(() => import('./showcase/ShowcaseStudio'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 text-sm font-semibold text-neutral-400">
+      Opening studio…
+    </div>
+  ),
+});
 import {
   adminAlert,
   adminButton,
@@ -156,6 +167,7 @@ export default function AdminWorksManager() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -464,8 +476,20 @@ export default function AdminWorksManager() {
         </FieldRow>
 
         <FieldRow
+          label="Preview URL"
+          hint="Live site, or the Behance page for design projects. “Generate cover” takes its screenshots from here."
+        >
+          <input
+            className={adminInput}
+            value={form.projectPreview}
+            onChange={(event) => updateForm('projectPreview', event.target.value)}
+            placeholder="https://"
+          />
+        </FieldRow>
+
+        <FieldRow
           label="Image"
-          hint="Upload an image to Database Storage, or keep using a public filename/URL."
+          hint="Upload an image, generate a 3D cover from your screenshots, or keep using a public filename/URL."
         >
           <div className="grid gap-3">
             <input
@@ -491,6 +515,18 @@ export default function AdminWorksManager() {
                 />
               </label>
 
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => setStudioOpen(true)}
+                className={adminButton.secondary}
+              >
+                <svg aria-hidden="true" viewBox="0 0 16 16" className="mr-1.5 size-3.5" fill="currentColor">
+                  <path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" />
+                </svg>
+                Generate cover
+              </button>
+
               {form.projectImage && (
                 <button
                   type="button"
@@ -515,17 +551,6 @@ export default function AdminWorksManager() {
           </div>
         </FieldRow>
 
-        <FieldRow
-          label="Preview URL"
-          hint="Live site, or the Behance page for design projects."
-        >
-          <input
-            className={adminInput}
-            value={form.projectPreview}
-            onChange={(event) => updateForm('projectPreview', event.target.value)}
-            placeholder="https://"
-          />
-        </FieldRow>
 
         <FieldRow
           label="GitHub URL"
@@ -673,6 +698,29 @@ export default function AdminWorksManager() {
           </div>
         )}
       </section>
+
+      {studioOpen && (
+        <ShowcaseStudio
+          projectName={form.projectNameEn}
+          description={form.descriptionEn}
+          previewUrl={form.projectPreview}
+          onClose={() => setStudioOpen(false)}
+          onPageInfo={(info) => {
+            // Fill the English name/description only when they are still empty.
+            setForm((current) => ({
+              ...current,
+              projectNameEn: current.projectNameEn.trim() ? current.projectNameEn : info.name,
+              descriptionEn: current.descriptionEn.trim() ? current.descriptionEn : info.description,
+            }));
+          }}
+          onUseCover={(url) => {
+            updateForm('projectImage', url);
+            setStudioOpen(false);
+            setError('');
+            setMessage('Cover uploaded. Save the work to publish it.');
+          }}
+        />
+      )}
     </div>
   );
 }
