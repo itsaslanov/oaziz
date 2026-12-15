@@ -1,24 +1,20 @@
-<div align="center">
+<p align="center">
+  <img src="portfolio/public/user.png" alt="Azizbek Aslanov" width="72" />
+</p>
 
-# oaziz.cc
+<h1 align="center">oaziz.cc</h1>
 
-**Personal portfolio of Azizbek Aslanov: full-stack developer and product designer.**
+<p align="center">
+  <a href="https://github.com/itsaslanov/oaziz/actions/workflows/ci.yml"><img src="https://github.com/itsaslanov/oaziz/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19" />
+  <img src="https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white" alt="Supabase" />
+</p>
 
-I design in Figma, then build real-time web apps with Next.js, Node.js, Socket.IO and Supabase.
-
-[![Live site](https://img.shields.io/badge/Live-oaziz.cc-000000?style=for-the-badge&logo=googlechrome&logoColor=white)](https://oaziz.cc)
-[![GitHub](https://img.shields.io/badge/GitHub-itsaslanov-181717?style=for-the-badge&logo=github)](https://github.com/itsaslanov)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-itsaslanov-0A66C2?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/in/itsaslanov)
-[![Instagram](https://img.shields.io/badge/Instagram-oaziz.cc-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/oaziz.cc)
-
-![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs)
-![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
-![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white)
-
-</div>
+<p align="center">
+  Personal portfolio of Azizbek Aslanov: full-stack developer and product designer.<br />
+  <a href="https://oaziz.cc"><strong>oaziz.cc</strong></a>
+</p>
 
 ---
 
@@ -100,6 +96,16 @@ Create `portfolio/.env.local`:
 npm run lint
 npm run build
 ```
+
+## Testing
+
+```bash
+cd portfolio
+npm test            # run the unit tests once
+npm run test:watch  # re-run on save
+```
+
+Unit tests (Vitest) cover the pure helpers: project URL slugs, date ranges in English and Korean, work categories and statuses, social link order, the admin stack and section text formats, and how admin form data becomes database rows. GitHub Actions runs them on every push and pull request.
 
 ## Get in touch
 
