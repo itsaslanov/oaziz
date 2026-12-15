@@ -115,6 +115,11 @@ I'm open to full-stack and frontend roles, and to freelance work.
 - 💼 [LinkedIn](https://www.linkedin.com/in/itsaslanov)
 - 📷 [Instagram @oaziz.cc](https://www.instagram.com/oaziz.cc)
 
+## License
+
+© 2026 Azizbek Aslanov. All rights reserved.
+The source is public for portfolio review only.
+
 <div align="center">
 
 <sub>Designed and built by Azizbek Aslanov · Busan, South Korea</sub>
