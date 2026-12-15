@@ -321,7 +321,13 @@ export default function UserComponent() {
                     className="group relative inline-flex items-center gap-1 text-[14px] text-neutral-400 transition-colors duration-300 hover:text-white"
                   >
                     {prettyName(link.name)}
-                    <span aria-hidden="true" className="text-[11px] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 12 12"
+                      className="size-2.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    >
+                      <path d="M3 9 9 3M4.5 3H9v4.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                     <span className="absolute -bottom-1 left-0 h-px w-full origin-right scale-x-0 bg-white/60 transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:origin-left group-hover:scale-x-100" />
                   </a>
                 </li>
