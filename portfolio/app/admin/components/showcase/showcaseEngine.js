@@ -559,6 +559,9 @@ function roundedRectShape(w, h, r) {
   return shape;
 }
 
+// Distance between the screen and the front of the metal body (device widths).
+const SCREEN_GAP = 0.008;
+
 // Device body sizes, in units of the device width.
 const BODY = {
   phone: { radius: 0.165, depth: 0.06, bevel: 0.014 },
@@ -642,7 +645,8 @@ export function createShowcaseRenderer() {
       bevelSegments: 5,
       curveSegments: 28,
     });
-    geometry.translate(0, 0, -spec.depth - b);
+    // Keep a clear gap behind the screen plane so they never z-fight.
+    geometry.translate(0, 0, -spec.depth - b - SCREEN_GAP);
     const body = new THREE.Mesh(geometry, bodyMaterial(palette, kind));
     const parts = [body];
 
@@ -651,7 +655,7 @@ export function createShowcaseRenderer() {
       const material = bodyMaterial(palette, kind);
       const button = (x, y, h) => {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.012, h, spec.depth * 0.55), material);
-        mesh.position.set(x, y, -spec.depth / 2 - b);
+        mesh.position.set(x, y, -spec.depth / 2 - b - SCREEN_GAP);
         return mesh;
       };
       parts.push(button(0.5 + 0.003, aspect * 0.17, aspect * 0.1));
@@ -686,7 +690,7 @@ export function createShowcaseRenderer() {
           toneMapped: false,
         }),
       );
-      shadow.position.set(0, -0.06, -spec.depth - 2 * spec.bevel - 0.03);
+      shadow.position.set(0, -0.06, -spec.depth - 2 * spec.bevel - SCREEN_GAP - 0.03);
       shadow.renderOrder = 0;
       group.add(shadow);
 
@@ -727,6 +731,9 @@ export function createShowcaseRenderer() {
       'XYZ',
     );
     camera.fov = (2 * Math.atan(500 / cam.lens) * 180) / Math.PI;
+    // A tight near/far range keeps depth precise (a wide one causes stripes).
+    camera.near = cam.lens * 0.3;
+    camera.far = cam.lens * 3;
     camera.position.set(0, 0, cam.lens);
     camera.lookAt(0, 0, 0);
     scene.updateMatrixWorld(true);
