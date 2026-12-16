@@ -2,11 +2,9 @@
 
 import {
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   AnimatePresence,
@@ -16,7 +14,6 @@ import { useLanguage } from "@/app/context/LanguageContext";
 import { usePortfolioData } from "@/app/context/PortfolioDataContext";
 import {
   getWorkCategoryLabel,
-  getWorkCategoryDotColor,
   normalizeWorkCategory,
 } from "@/app/utils/workCategories";
 import {
@@ -92,23 +89,6 @@ function matchesWorkFilter(card, filter) {
   return true;
 }
 
-// Matches Tailwind's `sm` breakpoint: below 640px the card stacks.
-const SMALL_SCREEN_QUERY = "(max-width: 639px)";
-
-function subscribeToSmallScreen(onChange) {
-  const media = window.matchMedia(SMALL_SCREEN_QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function useIsSmallScreen() {
-  return useSyncExternalStore(
-    subscribeToSmallScreen,
-    () => window.matchMedia(SMALL_SCREEN_QUERY).matches,
-    () => false
-  );
-}
-
 export function parseTechList(usedTech) {
   if (!usedTech) return [];
 
@@ -123,136 +103,6 @@ export function parseTechList(usedTech) {
       seen.add(key);
       return true;
     });
-}
-
-function CategoryEyebrow({ category, label }) {
-  return (
-    <p className="type-eyebrow flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="size-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: getWorkCategoryDotColor(category) }}
-      />
-      <span>{label}</span>
-    </p>
-  );
-}
-
-const TAG_CHIP_CLASS =
-  "inline-block h-6 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium leading-[22px]";
-// Tech tag chip as shown on the project cards (also used by FeaturedProject).
-export const TECH_TAG_CLASS = `${TAG_CHIP_CLASS} border-white/10 bg-white/[0.03] text-neutral-300`;
-
-function MoreTechPopover({ tags, locale }) {
-  const [open, setOpen] = useState(false);
-  const wrapperRef = useRef(null);
-  const lastPointerTypeRef = useRef("");
-  const popoverId = useId();
-  const count = tags.length;
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handlePointerDown = (event) => {
-      if (!wrapperRef.current?.contains(event.target)) setOpen(false);
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  // Mouse: hover opens/closes. Touch/pen: tap toggles. Keyboard: focus opens,
-  // Enter/Space toggles, Escape or tabbing away closes.
-  return (
-    <div
-      ref={wrapperRef}
-      className="relative shrink-0"
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setOpen(true);
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        aria-label={
-          locale === "ko"
-            ? `기술 ${count}개 더 보기`
-            : `Show ${count} more technologies`
-        }
-        aria-expanded={open}
-        aria-controls={popoverId}
-        onPointerDown={(event) => {
-          lastPointerTypeRef.current = event.pointerType;
-        }}
-        onClick={() => {
-          if (lastPointerTypeRef.current === "mouse") {
-            setOpen(true);
-          } else {
-            setOpen((value) => !value);
-          }
-          lastPointerTypeRef.current = "";
-        }}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) setOpen(true);
-        }}
-        onBlur={(event) => {
-          if (!wrapperRef.current?.contains(event.relatedTarget)) setOpen(false);
-        }}
-        className={`${TAG_CHIP_CLASS} cursor-pointer border-dashed border-[#52525b] bg-transparent text-[#d4d4d8] outline-none transition-colors duration-150 hover:border-[#a1a1aa] focus-visible:ring-2 focus-visible:ring-[#7c86ff]/60`}
-      >
-        +{count}
-      </button>
-
-      {open && (
-        // pb-2 bridges the gap so the mouse can travel into the popover.
-        <div id={popoverId} className="absolute bottom-full left-0 z-30 pb-2">
-          <div className="w-max max-w-[min(260px,calc(100vw-32px))] rounded-lg border border-[#3f3f46] bg-[#18181b] p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">
-              {locale === "ko" ? "추가 사용 기술" : "Also used"}
-            </p>
-            <p className="mt-1 text-[13px] leading-5 text-[#d4d4d8]">
-              {tags.join(" · ")}
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TechTags({ tags, locale, maxTags = 3, maxTagsSmall = 2 }) {
-  const isSmallScreen = useIsSmallScreen();
-  const baseLimit = isSmallScreen ? Math.min(maxTags, maxTagsSmall) : maxTags;
-  // A "+1" chip saves no space, so only collapse when 2 or more would hide.
-  const limit = tags.length - baseLimit >= 2 ? baseLimit : tags.length;
-  const visible = tags.slice(0, limit);
-  const hidden = tags.slice(limit);
-
-  // Always rendered (even when empty) so every card keeps the same height.
-  return (
-    <div className="mt-2 flex h-6 flex-nowrap items-center gap-1.5">
-      {visible.map((tech) => (
-        <span
-          key={tech}
-          title={tech}
-          className={`${TECH_TAG_CLASS} min-w-0 truncate`}
-        >
-          {tech}
-        </span>
-      ))}
-      {hidden.length > 0 && <MoreTechPopover tags={hidden} locale={locale} />}
-    </div>
-  );
 }
 
 function ArrowRightIcon() {
@@ -423,12 +273,12 @@ function WorkFilterTabs({ locale, counts, activeFilter, panelId, onChange }) {
   );
 }
 
-export default function WorkComponent({ maxTags = 3 }) {
+export default function WorkComponent() {
   const { locale } = useLanguage();
   const { data } = usePortfolioData();
   const { work } = data;
   // Unknown slugs match nothing, so no modal opens. Looks in the full list,
-  // so the featured project's modal (opened from FeaturedProject) works too.
+  // so a shared link (?project=slug) opens even if the current filter hides it.
   const selectedSlug = useProjectSlug();
   const selectedWork = selectedSlug
     ? work.find((card) => card.slug === selectedSlug) || null

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getWorkCategoryDotColor,
   getWorkCategoryLabel,
   normalizeWorkCategory,
 } from './workCategories';
@@ -30,10 +29,5 @@ describe('category label and colour', () => {
 
   it('uses English when the language is missing', () => {
     expect(getWorkCategoryLabel('development', 'fr')).toBe('Development');
-  });
-
-  it('gives each category its dot colour', () => {
-    expect(getWorkCategoryDotColor('design')).toBe('#f87171');
-    expect(getWorkCategoryDotColor('something-else')).toBe('#7c86ff');
   });
 });

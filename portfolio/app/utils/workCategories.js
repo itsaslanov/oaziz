@@ -51,20 +51,3 @@ export function getWorkCategoryLabel(value, locale = 'en') {
 
   return option.labels[locale] || option.labels.en;
 }
-
-/**
- * Category dot colour, shared by the project cards and the detail modal. Add
- * a key here when you add a category; unknown categories fall back to the
- * default's colour.
- */
-export const WORK_CATEGORY_DOT_COLORS = {
-  development: '#7c86ff',
-  design: '#f87171',
-};
-
-export function getWorkCategoryDotColor(value) {
-  return (
-    WORK_CATEGORY_DOT_COLORS[normalizeWorkCategory(value)] ||
-    WORK_CATEGORY_DOT_COLORS[WORK_CATEGORY_DEFAULT]
-  );
-}
