@@ -94,6 +94,39 @@ function TechTag({ children }) {
   );
 }
 
+// "Visit live site" + "Source code", shown in a floating dock pinned to the
+// bottom of the screen while the project is open.
+function ProjectActions({ primaryHref, primaryLabel, githubHref, isKo }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {primaryHref && (
+        <a
+          href={primaryHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#f0efea] pl-6 pr-2 text-[14px] font-medium text-[#0b0b0b] outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]"
+        >
+          {primaryLabel}
+          <span className="flex size-8 items-center justify-center rounded-full bg-[#0b0b0b] text-white transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:rotate-45">
+            <ArrowUpRightIcon />
+          </span>
+        </a>
+      )}
+      {githubHref && (
+        <a
+          href={githubHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 px-5 text-[14px] text-neutral-300 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <GitHubIcon />
+          {isKo ? "소스 코드" : "Source code"}
+        </a>
+      )}
+    </div>
+  );
+}
+
 function ArrowUpRightIcon() {
   return (
     <svg
@@ -471,7 +504,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
                         {group.group && (
                           <p className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">{group.group}</p>
                         )}
-                        <p className="mt-1.5 leading-[1.8]">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-y-1 leading-[1.8]">
                           {group.items.map((item, i) => (
                             <span key={item}>
                               {i > 0 && <span className="mx-2 text-neutral-700">·</span>}
@@ -487,34 +520,24 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
             </motion.div>
           )}
 
-          {/* Actions */}
+          {/* Floating dock: pinned to the bottom of the screen; it settles above
+              "Next project" at the end. */}
           {(primaryHref || githubHref) && (
-            <motion.div variants={itemVariants} className="mt-10 flex flex-wrap items-center gap-3">
-              {primaryHref && (
-                <a
-                  href={primaryHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#f0efea] pl-6 pr-2 text-[14px] font-medium text-[#0b0b0b] outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]"
-                >
-                  {primaryLabel}
-                  <span className="flex size-8 items-center justify-center rounded-full bg-[#0b0b0b] text-white transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:rotate-45">
-                    <ArrowUpRightIcon />
-                  </span>
-                </a>
-              )}
-              {githubHref && (
-                <a
-                  href={githubHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 px-5 text-[14px] text-neutral-300 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
-                >
-                  <GitHubIcon />
-                  {isKo ? "소스 코드" : "Source code"}
-                </a>
-              )}
-            </motion.div>
+            <div className="pointer-events-none sticky bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 mt-10 flex justify-center">
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.7 }}
+                className="pointer-events-auto rounded-full border border-white/[0.1] bg-[#0b0b0b]/75 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+              >
+                <ProjectActions
+                  primaryHref={primaryHref}
+                  primaryLabel={primaryLabel}
+                  githubHref={githubHref}
+                  isKo={isKo}
+                />
+              </motion.div>
+            </div>
           )}
 
           {/* Next project */}
