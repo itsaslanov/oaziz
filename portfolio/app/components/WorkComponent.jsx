@@ -307,7 +307,7 @@ function WorkRow({ card, index, locale, openDetails }) {
         onClick={handleClick}
         className="group grid gap-5 py-8 outline-none transition-opacity duration-500 group-hover/list:opacity-40 hover:opacity-100! focus-visible:opacity-100! focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-4 focus-visible:ring-offset-black md:grid-cols-[220px_minmax(0,1fr)_auto] md:items-center md:gap-10"
       >
-        <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-[#0d0d0d] ring-1 ring-white/[0.06]">
+        <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-[#0d0d0d] ring-1 ring-white/[0.12] transition-shadow duration-500 group-hover:ring-white/[0.24]">
           {card.projectImage && (
             <img
               className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.05]"
