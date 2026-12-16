@@ -15,6 +15,7 @@ import {
   stackToText,
 } from '@/app/utils/workDetailsFields';
 import { adminFetch } from './adminApi';
+import { getSourceLink } from '@/app/utils/linkKinds';
 import {
   ClearIcon,
   EditIcon,
@@ -553,15 +554,21 @@ export default function AdminWorksManager() {
 
 
         <FieldRow
-          label="GitHub URL"
-          hint="Optional. Adds a GitHub button in the project details. If the repo is private, the button is hidden and the details show “Code: Private repo” instead."
+          label="Source link"
+          hint={
+            form.githubUrl.trim()
+              ? `Shows as “${getSourceLink(form.githubUrl).label}” in the project details. Private hides the button and shows “Private ${
+                  ['github', 'gitlab'].includes(getSourceLink(form.githubUrl).kind) ? 'repo' : 'file'
+                }” instead.`
+              : 'Optional. A GitHub repo for code, or a Figma file for design. The button and its icon follow the link.'
+          }
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <input
               className={`${adminInput} sm:flex-1`}
               value={form.githubUrl}
               onChange={(event) => updateForm('githubUrl', event.target.value)}
-              placeholder="https://github.com/..."
+              placeholder="https://github.com/... or https://figma.com/..."
             />
             <label className="flex shrink-0 items-center gap-2 text-sm font-semibold text-white">
               <input
@@ -570,7 +577,7 @@ export default function AdminWorksManager() {
                 checked={form.repoPrivate}
                 onChange={(event) => updateForm('repoPrivate', event.target.checked)}
               />
-              Private repo
+              Private
             </label>
           </div>
         </FieldRow>

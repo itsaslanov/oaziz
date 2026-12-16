@@ -13,6 +13,7 @@ import {
   normalizeWorkStatus,
 } from "@/app/utils/workDetailsFields";
 import { PROJECT_QUERY_PARAM } from "@/app/utils/workSlug";
+import { getPrimaryLabel, getPrivateSourceLabel, getSourceLink } from "@/app/utils/linkKinds";
 
 // Same open/close motion as before: backdrop fades, the panel springs up from
 // a slightly smaller scale, then the content staggers in.
@@ -94,9 +95,9 @@ function TechTag({ children }) {
   );
 }
 
-// "Visit live site" + "Source code", shown in a floating dock pinned to the
-// bottom of the screen while the project is open.
-function ProjectActions({ primaryHref, primaryLabel, githubHref, isKo }) {
+// "Visit live site" + the source link (GitHub, Figma...), shown in a floating
+// dock pinned to the bottom of the screen while the project is open.
+function ProjectActions({ primaryHref, primaryLabel, source }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {primaryHref && (
@@ -112,15 +113,15 @@ function ProjectActions({ primaryHref, primaryLabel, githubHref, isKo }) {
           </span>
         </a>
       )}
-      {githubHref && (
+      {source && (
         <a
-          href={githubHref}
+          href={source.href}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 px-5 text-[14px] text-neutral-300 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
         >
-          <GitHubIcon />
-          {isKo ? "소스 코드" : "Source code"}
+          <SourceIcon kind={source.kind} />
+          {source.label}
         </a>
       )}
     </div>
@@ -244,6 +245,33 @@ function CopyLinkButton({ slug, isKo }) {
   );
 }
 
+function SourceIcon({ kind }) {
+  if (kind === "github") return <GitHubIcon />;
+  if (kind === "figma") return <FigmaIcon />;
+  return <SourceLinkIcon />;
+}
+
+function FigmaIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M8.5 3h3.5v6H8.5a3 3 0 0 1 0-6Z" />
+      <path d="M12 3h3.5a3 3 0 0 1 0 6H12V3Z" />
+      <path d="M8.5 9H12v6H8.5a3 3 0 0 1 0-6Z" />
+      <circle cx="15.5" cy="12" r="3" />
+      <path d="M8.5 15H12v3a3 3 0 1 1-3.5-3Z" />
+    </svg>
+  );
+}
+
+function SourceLinkIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
+      <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
+    </svg>
+  );
+}
+
 function GitHubIcon() {
   return (
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -290,24 +318,24 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
       ),
     },
     {
-      label: isKo ? "코드" : "Code",
+      label: isDesign ? (isKo ? "소스" : "Source") : isKo ? "코드" : "Code",
       value: work.repoPrivate && (
         <span className="inline-flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
           <LockIcon />
-          {isKo ? "비공개 저장소" : "Private repo"}
+          {getPrivateSourceLabel(work.githubUrl, isDesign, locale)}
         </span>
       ),
     },
   ].filter((row) => row.value);
 
-  // Design projects link to Behance; others to the live site. Both use the
-  // project's preview URL.
+  // Main button: the preview link, labelled by where it goes (Behance,
+  // Figma, a live site...).
   const primaryHref = work.projectPreview;
-  const primaryLabel = isDesign
-    ? isKo ? "Behance에서 보기" : "View on Behance"
-    : isKo ? "사이트 방문" : "Visit live site";
-  // A private repo hides the GitHub button even if a URL is saved.
-  const githubHref = work.repoPrivate ? "" : work.githubUrl;
+  const primaryLabel = getPrimaryLabel(primaryHref, isDesign, locale);
+  // Second button: the source link (GitHub repo, Figma file...). A private
+  // source hides the button even if a link is saved.
+  const sourceHref = work.repoPrivate ? "" : work.githubUrl;
+  const source = sourceHref ? { href: sourceHref, ...getSourceLink(sourceHref, locale) } : null;
 
   // Scroll lock, Escape to close, initial focus, and focus return on close.
   useEffect(() => {
@@ -522,7 +550,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
 
           {/* Floating dock: pinned to the bottom of the screen; it settles above
               "Next project" at the end. */}
-          {(primaryHref || githubHref) && (
+          {(primaryHref || source) && (
             <div className="pointer-events-none sticky bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 mt-10 flex justify-center">
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
@@ -533,8 +561,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
                 <ProjectActions
                   primaryHref={primaryHref}
                   primaryLabel={primaryLabel}
-                  githubHref={githubHref}
-                  isKo={isKo}
+                  source={source}
                 />
               </motion.div>
             </div>
