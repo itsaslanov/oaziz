@@ -25,6 +25,7 @@ import {
   useProjectSlug,
 } from "@/app/utils/projectUrl";
 import { FEATURED_PROJECT_SLUG } from "@/app/utils/featuredProject";
+import { getSiteDomain } from "@/app/utils/linkKinds";
 import WorkDetails from "./WorkDetails";
 import SectionHeading from "./SectionHeading";
 const sectionMotion = {
@@ -129,6 +130,8 @@ function WorkRow({ card, index, locale, openDetails }) {
   const categoryLabel = getWorkCategoryLabel(category, locale);
   const techList = parseTechList(card.usedTech).slice(0, 3);
   const meta = [categoryLabel, card.year].filter(Boolean).join(" · ");
+  // Live products also show their address: "Development · 2026 · myspeak.team".
+  const domain = getSiteDomain(card.projectPreview);
   // First line of some descriptions is a "Project: Company, Year" header;
   // the meta line already says that, so the card skips it.
   const description = (card.description || "").replace(/^[^\n]*:\s[^\n]*\n/, "").trim();
@@ -169,7 +172,15 @@ function WorkRow({ card, index, locale, openDetails }) {
         </div>
 
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-neutral-500 tabular-nums">{meta}</p>
+          <p className="text-[12px] font-medium text-neutral-500 tabular-nums">
+            {meta}
+            {domain && (
+              <>
+                {meta && " · "}
+                <span className="text-neutral-400">{domain}</span>
+              </>
+            )}
+          </p>
           <h3 className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-white sm:text-[22px]">
             {card.projectName}
           </h3>

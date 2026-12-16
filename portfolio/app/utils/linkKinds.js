@@ -18,6 +18,19 @@ export function getLinkKind(url) {
   }
 }
 
+/**
+ * Short domain of a live site ("myspeak.team"), or "" for links to Behance,
+ * Figma, GitHub and the like, which aren't the product's own address.
+ */
+export function getSiteDomain(url) {
+  if (getLinkKind(url) !== 'other') return '';
+  try {
+    return new URL(String(url || '').trim()).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
 const SOURCE_LABELS = {
   github: { en: 'Source code', ko: '소스 코드' },
   gitlab: { en: 'Source code', ko: '소스 코드' },

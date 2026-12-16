@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLinkKind, getPrimaryLabel, getPrivateSourceLabel, getSourceLink } from './linkKinds';
+import { getLinkKind, getPrimaryLabel, getPrivateSourceLabel, getSiteDomain, getSourceLink } from './linkKinds';
 
 describe('getLinkKind', () => {
   it('recognises the common hosts', () => {
@@ -15,6 +15,22 @@ describe('getLinkKind', () => {
     expect(getLinkKind('not a url')).toBe('other');
     expect(getLinkKind('')).toBe('other');
     expect(getLinkKind('https://notgithub.com.evil.io')).toBe('other');
+  });
+});
+
+describe('getSiteDomain', () => {
+  it('returns the domain of a live site', () => {
+    expect(getSiteDomain('https://myspeak.team')).toBe('myspeak.team');
+    expect(getSiteDomain('https://www.kiwikorea.com/listings')).toBe('kiwikorea.com');
+    expect(getSiteDomain('https://scan.oaziz.cc')).toBe('scan.oaziz.cc');
+  });
+
+  it('skips design and code hosts and bad links', () => {
+    expect(getSiteDomain('https://www.behance.net/gallery/1')).toBe('');
+    expect(getSiteDomain('https://www.figma.com/design/x')).toBe('');
+    expect(getSiteDomain('https://github.com/a/b')).toBe('');
+    expect(getSiteDomain('')).toBe('');
+    expect(getSiteDomain('not a url')).toBe('');
   });
 });
 
