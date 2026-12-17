@@ -113,7 +113,7 @@ I'm open to full-stack and frontend roles, and to freelance work.
 
 - 🌐 [oaziz.cc](https://oaziz.cc)
 - 💼 [LinkedIn](https://www.linkedin.com/in/itsaslanov)
-- 📷 [Instagram @oaziz.cc](https://www.instagram.com/oaziz.cc)
+- 📷 [Instagram @kr.oaziz](https://www.instagram.com/kr.oaziz)
 
 ## License
 
