@@ -30,6 +30,12 @@ const inter = localFont({
   ],
 });
 
+// Runs inline in <head> before first paint. Saved choice wins; otherwise
+// follow the OS preference. Mirrored by ThemeToggle.jsx.
+export const THEME_SCRIPT = `(function(){var t='dark';try{var s=localStorage.getItem('theme');if(s==='light'||s==='dark'){t=s;}else if(window.matchMedia('(prefers-color-scheme: light)').matches){t='light';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})();`;
+
+// suppressHydrationWarning: INTRO_SCRIPT and THEME_SCRIPT set attributes on
+// <html> before React hydrates.
 export const metadata = {
   title: "OAZIZ.CC / PORTFOLIO",
   icons: {
@@ -47,8 +53,9 @@ export default function RootLayout({ children }) {
   return (
     // suppressHydrationWarning: INTRO_SCRIPT sets data-intro attributes on
     // <html> before React hydrates.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       </head>
       <body

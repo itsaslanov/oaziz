@@ -28,7 +28,7 @@ I designed it, built it and deployed it myself.
 
 - **Bilingual (English / 한국어).** Every piece of content is stored per locale, and visitors switch languages with one click.
 - **Content managed from a database.** Projects, experience, profile text and social links all come from Supabase (Postgres), not from hard-coded files.
-- **Private admin dashboard.** Pages at `/admin` let me create, edit and delete projects and experience entries, protected by Supabase Auth and an admin-only database check.
+- **Private admin dashboard.** Pages at `/admin` let me create, edit and delete projects, experience entries, profile text, resume PDF and social links, protected by Supabase Auth and an admin-only database check.
 - **Image uploads.** Project images go straight to Supabase Storage from the dashboard.
 - **Live GitHub activity.** A server route pulls my contribution graph from the GitHub API and shows it on the site.
 - **Detailed project pages.** Each project has a featured card, a category, a URL slug and a detail view.
@@ -89,6 +89,7 @@ Create `portfolio/.env.local`:
 1. In Supabase, create an auth user for the admin account.
 2. Set `admin_email` near the bottom of `supabase/schema.sql` to that user's email.
 3. Run `supabase/schema.sql` in the SQL Editor. It creates the tables, security policies and seed data.
+4. On an existing database, also run `supabase/profile-links.sql` once. It adds the resume/contact columns, lets the storage bucket accept PDF resumes, and enables the Profile & Links admin page.
 
 ### Checks
 

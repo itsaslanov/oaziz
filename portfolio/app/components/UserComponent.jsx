@@ -4,15 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
-  useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
 } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
 import { usePortfolioData } from "@/app/context/PortfolioDataContext";
 import { sortSocialLinks } from "@/app/utils/socialLinks";
+import ResumeButton from "./ResumeButton";
 
 const EASE = [0.76, 0, 0.24, 1]; // slow in, slow out — editorial feel
 const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -74,7 +73,7 @@ function FitName({ text, play, reduce }) {
       <h1
         ref={textRef}
         aria-label={text}
-        className="inline-block whitespace-nowrap font-[family-name:var(--font-inter)] font-light leading-[0.92] tracking-[-0.055em] text-white"
+        className="inline-block whitespace-nowrap font-[family-name:var(--font-inter)] font-light leading-[0.92] tracking-[-0.055em] text-ink"
         style={{ fontSize: "clamp(48px, 11vw, 120px)" }}
       >
         {words.map((word, w) => (
@@ -133,44 +132,19 @@ function RotatingRole({ headline, reduce }) {
   );
 }
 
-/* Contact button that leans toward the cursor. */
-function MagneticButton({ href, children, reduce }) {
-  const ref = useRef(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 220, damping: 18, mass: 0.4 });
-  const y = useSpring(my, { stiffness: 220, damping: 18, mass: 0.4 });
-
-  const onMove = (e) => {
-    if (reduce) return;
-    const r = ref.current.getBoundingClientRect();
-    mx.set((e.clientX - (r.left + r.width / 2)) * 0.3);
-    my.set((e.clientY - (r.top + r.height / 2)) * 0.4);
-  };
-  const onLeave = () => {
-    mx.set(0);
-    my.set(0);
-  };
-
+/* Contact button — static, with a crisp CSS hover. Primary when it's the only CTA. */
+function ContactButton({ href, children, primary = false }) {
   return (
-    <motion.a
-      ref={ref}
+    <a
       href={href}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      style={{ x, y }}
-      className="group relative inline-flex h-12 items-center gap-3 overflow-hidden rounded-full bg-[#f0efea] pl-6 pr-2 text-[14px] font-medium text-[#0b0b0b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/50"
+      className={`inline-flex h-12 w-full select-none items-center justify-center rounded-full px-5 text-[14px] font-medium transition-colors duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-line/50 sm:w-auto ${
+        primary
+          ? "bg-cta text-cta-ink hover:bg-cta-hover active:bg-cta-active"
+          : "border border-line/25 text-ink hover:border-line/60 hover:bg-line/[0.04] active:bg-line/[0.08]"
+      }`}
     >
-      <span>{children}</span>
-      <span className="relative flex size-8 items-center justify-center overflow-hidden rounded-full bg-[#0b0b0b] text-white">
-        <svg viewBox="0 0 16 16" className="size-3.5 transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:translate-x-6" aria-hidden="true">
-          <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <svg viewBox="0 0 16 16" className="absolute size-3.5 -translate-x-6 transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:translate-x-0" aria-hidden="true">
-          <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-    </motion.a>
+      {children}
+    </a>
   );
 }
 
@@ -184,7 +158,7 @@ function withBioLinks(text) {
             href={BIO_LINK_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-neutral-200 underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white/60"
+            className="text-ink-2 underline decoration-line/25 underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-line/60"
           >
             {BIO_LINK_TEXT}
           </a>,
@@ -219,6 +193,8 @@ export default function UserComponent() {
       : about.slice(0, about.lastIndexOf(" ", MOBILE_BIO_LENGTH)).replace(/[,.;:]$/, "");
   const links = sortSocialLinks(social).slice(0, 3);
   const nameLength = (user.fullName || "").length;
+  const contactEmail = user.email || CONTACT_EMAIL;
+  const resumeHref = user.resume_pdf || "";
 
   const facts = [
     { k: isKo ? "경력" : "Experience", v: isKo ? "4년+" : "4+ years" },
@@ -238,14 +214,14 @@ export default function UserComponent() {
     <header id="top" ref={heroRef} className="pt-14">
       {/* Status */}
       <motion.div
-        className="mt-16 flex items-center gap-2 text-[13px] text-neutral-400 sm:mt-24"
+        className="mt-16 flex items-center gap-2 text-[13px] text-ink-4 sm:mt-24"
         initial={reduce ? false : { opacity: 0, y: 10 }}
         animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
         transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.1 }}
       >
         <span className="relative flex size-1.5">
-          <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/60 [animation-duration:2.4s]" />
-          <span className="relative size-1.5 rounded-full bg-emerald-400" />
+          <span className="absolute inset-0 animate-ping rounded-full bg-live/60 [animation-duration:2.4s]" />
+          <span className="relative size-1.5 rounded-full bg-live" />
         </span>
         {isKo ? "새로운 기회를 찾고 있습니다" : "Open to new roles"}
       </motion.div>
@@ -257,7 +233,7 @@ export default function UserComponent() {
 
       {/* Hairline that draws across */}
       <motion.div
-        className="mt-8 h-px origin-left bg-white/15 sm:mt-10"
+        className="mt-8 h-px origin-left bg-line/15 sm:mt-10"
         initial={reduce ? false : { scaleX: 0 }}
         animate={play ? { scaleX: 1 } : { scaleX: 0 }}
         transition={{ duration: 1.4, ease: EASE, delay: after - 0.2 }}
@@ -274,8 +250,8 @@ export default function UserComponent() {
           <dl className="grid grid-cols-3 gap-x-5 gap-y-1 md:grid-cols-1 md:gap-y-3">
             {facts.map((f) => (
               <div key={f.k}>
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-neutral-600">{f.k}</dt>
-                <dd className="mt-0.5 text-[14px] text-neutral-200 tabular-nums">{f.v}</dd>
+                <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-6">{f.k}</dt>
+                <dd className="mt-0.5 text-[14px] text-ink-2 tabular-nums">{f.v}</dd>
               </div>
             ))}
           </dl>
@@ -283,13 +259,13 @@ export default function UserComponent() {
 
         <div className="min-w-0">
           <motion.p
-            className="text-[22px] leading-tight tracking-[-0.02em] text-neutral-300 sm:text-[26px]"
+            className="text-[22px] leading-tight tracking-[-0.02em] text-ink-3 sm:text-[26px]"
             {...fade(0.08)}
           >
             <RotatingRole headline={user.headline} reduce={reduce} />
           </motion.p>
 
-          <motion.div className="mt-5 text-[15px] leading-[1.75] text-neutral-400 sm:text-[16px]" {...fade(0.16)}>
+          <motion.div className="mt-5 text-[15px] leading-[1.75] text-ink-4 sm:text-[16px]" {...fade(0.16)}>
             <p className="hidden sm:block [text-wrap:pretty]">{withBioLinks(about)}</p>
             <p className="sm:hidden">
               {withBioLinks(mobileBio)}
@@ -298,7 +274,7 @@ export default function UserComponent() {
                 <button
                   type="button"
                   onClick={() => setIsExpanded((v) => !v)}
-                  className="text-neutral-200 underline decoration-white/25 underline-offset-4"
+                  className="text-ink-2 underline decoration-line/25 underline-offset-4"
                 >
                   {isExpanded ? (isKo ? "접기" : "Less") : isKo ? "더 보기" : "More"}
                 </button>
@@ -306,10 +282,21 @@ export default function UserComponent() {
             </p>
           </motion.div>
 
-          <motion.div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-5" {...fade(0.24)}>
-            <MagneticButton href={`mailto:${CONTACT_EMAIL}`} reduce={reduce}>
-              {isKo ? "연락하기" : "Get in touch"}
-            </MagneticButton>
+          <motion.div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-5" {...fade(0.24)}>
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+              {resumeHref && (
+                <ResumeButton
+                  href={resumeHref}
+                  label={isKo ? "이력서 다운로드" : "Download Resume"}
+                />
+              )}
+
+              <ContactButton href={`mailto:${contactEmail}`} primary={!resumeHref}>
+                {isKo ? "연락하기" : "Get in touch"}
+              </ContactButton>
+            </div>
+
+            <span aria-hidden="true" className="hidden h-4 w-px bg-line/10 md:block" />
 
             <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {links.map((link) => (
@@ -318,7 +305,7 @@ export default function UserComponent() {
                     href={link.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group relative inline-flex items-center gap-1 text-[14px] text-neutral-400 transition-colors duration-300 hover:text-white"
+                    className="group relative inline-flex items-center gap-1 text-[14px] text-ink-4 transition-colors duration-300 hover:text-ink"
                   >
                     {prettyName(link.name)}
                     <svg
@@ -328,7 +315,7 @@ export default function UserComponent() {
                     >
                       <path d="M3 9 9 3M4.5 3H9v4.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <span className="absolute -bottom-1 left-0 h-px w-full origin-right scale-x-0 bg-white/60 transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:origin-left group-hover:scale-x-100" />
+                    <span className="absolute -bottom-1 left-0 h-px w-full origin-right scale-x-0 bg-line/60 transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:origin-left group-hover:scale-x-100" />
                   </a>
                 </li>
               ))}

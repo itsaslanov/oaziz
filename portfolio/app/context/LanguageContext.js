@@ -1,8 +1,14 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  LOCALE_STORAGE_KEY,
+  readPreference,
+  writePreference,
+} from '@/app/utils/preferenceStorage';
 
 const LanguageContext = createContext();
+const SUPPORTED_LOCALES = ['ko', 'en'];
 
 // How long the page fades out before the language actually changes.
 // Keep in sync with `.lang-swap[data-lang-state="out"]` in globals.css.
@@ -15,15 +21,11 @@ export function LanguageProvider({ children }) {
   const switchTimerRef = useRef(0);
 
   useEffect(() => {
-    const saved = localStorage.getItem('locale') || 'ko';
-    setLocale(saved);
+    // Only persist a language the visitor actually picked (see setLanguage).
+    // Until then we fall back to Korean without writing to storage.
+    const saved = readPreference(LOCALE_STORAGE_KEY, 'ko');
+    setLocale(SUPPORTED_LOCALES.includes(saved) ? saved : 'ko');
   }, []);
-
-  useEffect(() => {
-    if (locale) {
-      localStorage.setItem('locale', locale);
-    }
-  }, [locale]);
 
   useEffect(() => () => clearTimeout(switchTimerRef.current), []);
 
@@ -45,6 +47,7 @@ export function LanguageProvider({ children }) {
       setPendingLocale(lang);
       switchTimerRef.current = setTimeout(() => {
         setLocale(lang);
+        writePreference(LOCALE_STORAGE_KEY, lang);
         setPendingLocale(null);
       }, LANGUAGE_FADE_OUT_MS);
     },

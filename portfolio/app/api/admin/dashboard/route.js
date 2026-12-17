@@ -23,15 +23,17 @@ export async function GET(request) {
   }
 
   try {
-    const [works, experiences] = await Promise.all([
+    const [works, experiences, socials] = await Promise.all([
       countRows(auth.supabase, 'works'),
       countRows(auth.supabase, 'experiences'),
+      countRows(auth.supabase, 'socials'),
     ]);
 
     return NextResponse.json({
       summary: {
         works: { total: works },
         experiences: { total: experiences },
+        socials: { total: socials },
       },
     });
   } catch (error) {

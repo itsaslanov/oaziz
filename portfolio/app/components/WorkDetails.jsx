@@ -89,7 +89,7 @@ function buildStackGroups(work, techList) {
 
 function TechTag({ children }) {
   return (
-    <span className="text-[14px] text-neutral-300">
+    <span className="text-[14px] text-ink-3">
       {children}
     </span>
   );
@@ -105,10 +105,10 @@ function ProjectActions({ primaryHref, primaryLabel, source }) {
           href={primaryHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#f0efea] pl-6 pr-2 text-[14px] font-medium text-[#0b0b0b] outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]"
+          className="group inline-flex h-12 items-center gap-3 rounded-full bg-cta pl-6 pr-2 text-[14px] font-medium text-cta-ink outline-none focus-visible:ring-2 focus-visible:ring-line/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           {primaryLabel}
-          <span className="flex size-8 items-center justify-center rounded-full bg-[#0b0b0b] text-white transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:rotate-45">
+          <span className="flex size-8 items-center justify-center rounded-full bg-cta-ink text-cta transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:rotate-45">
             <ArrowUpRightIcon />
           </span>
         </a>
@@ -118,7 +118,7 @@ function ProjectActions({ primaryHref, primaryLabel, source }) {
           href={source.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 px-5 text-[14px] text-neutral-300 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+          className="inline-flex h-12 items-center gap-2.5 rounded-full border border-line/15 px-5 text-[14px] text-ink-3 outline-none transition-colors duration-300 hover:border-line/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-line/40"
         >
           <SourceIcon kind={source.kind} />
           {source.label}
@@ -230,12 +230,12 @@ function CopyLinkButton({ slug, isKo }) {
       type="button"
       onClick={copyLink}
       aria-label={isKo ? "프로젝트 링크 복사" : "Copy link to this project"}
-      className="relative inline-flex size-10 items-center justify-center rounded-full border border-white/15 text-white/70 outline-none transition-colors duration-300 hover:border-white/40 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+      className="relative inline-flex size-10 items-center justify-center rounded-full border border-line/15 text-ink/70 outline-none transition-colors duration-300 hover:border-line/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-line/40"
     >
       {copied ? <CheckIcon /> : <LinkIcon />}
       <span
         aria-live="polite"
-        className={`pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-md border border-white/[0.12] bg-black/70 px-2 py-1 text-xs font-medium text-white backdrop-blur-md transition-opacity duration-150 ${
+        className={`pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-md border border-line/[0.12] bg-canvas/70 px-2 py-1 text-xs font-medium text-ink backdrop-blur-md transition-opacity duration-150 ${
           copied ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -308,10 +308,10 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
       label: isKo ? "상태" : "Status",
       value: status && (
         <span
-          className={`inline-flex items-center gap-2 ${isLive ? "text-[#4ade80]" : ""}`}
+          className={`inline-flex items-center gap-2 ${isLive ? "text-live" : ""}`}
         >
           {isLive && (
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#4ade80]" />
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
           )}
           {getWorkStatusLabel(status, locale)}
         </span>
@@ -320,7 +320,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
     {
       label: isDesign ? (isKo ? "소스" : "Source") : isKo ? "코드" : "Code",
       value: work.repoPrivate && (
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-4">
           <LockIcon />
           {getPrivateSourceLabel(work.githubUrl, isDesign, locale)}
         </span>
@@ -403,19 +403,19 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleTrapKeyDown}
-        className="relative mt-[6vh] min-h-[94vh] w-full overflow-clip rounded-t-[28px] border-t border-white/[0.08] bg-[#0b0b0b] shadow-[0_-30px_80px_rgba(0,0,0,0.6)]"
+        className="relative mt-[6vh] min-h-[94vh] w-full overflow-clip rounded-t-[28px] border-t border-line/[0.08] bg-surface shadow-[var(--modal-shadow)]"
         initial={{ y: "100%" }}
         animate={{ y: "0%" }}
         exit={{ y: "100%" }}
         transition={panelTransition}
       >
         {/* Top bar */}
-        <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#0b0b0b]/80 backdrop-blur-xl">
+        <div className="sticky top-0 z-20 border-b border-line/[0.06] bg-surface/80 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-[800px] items-center justify-between px-5 sm:px-6 lg:px-0">
-            <p className="text-[12.5px] font-medium text-neutral-500">
+            <p className="text-[12.5px] font-medium text-ink-5">
               {isKo ? "프로젝트" : "Work"}
-              <span className="mx-2 text-neutral-700">/</span>
-              <span className="text-neutral-300">{work.projectName}</span>
+              <span className="mx-2 text-ink-7">/</span>
+              <span className="text-ink-3">{work.projectName}</span>
             </p>
             <div className="flex items-center gap-2">
               {work.slug && <CopyLinkButton slug={work.slug} isKo={isKo} />}
@@ -424,7 +424,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
                 type="button"
                 onClick={closeModal}
                 aria-label={isKo ? "프로젝트 상세 닫기" : "Close project details"}
-                className="group inline-flex size-10 items-center justify-center rounded-full bg-[#f0efea] text-black outline-none transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] hover:rotate-90 focus-visible:ring-2 focus-visible:ring-white/50"
+                className="group inline-flex size-10 items-center justify-center rounded-full bg-cta text-cta-ink outline-none transition-transform duration-500 ease-[cubic-bezier(.76,0,.24,1)] hover:rotate-90 focus-visible:ring-2 focus-visible:ring-line/50"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                   <path d="M18 6 6 18" />
@@ -443,13 +443,13 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
         >
           {/* Header */}
           <header className="pt-14 sm:pt-20">
-            <motion.p variants={itemVariants} className="text-[13px] font-medium text-neutral-500 tabular-nums">
+            <motion.p variants={itemVariants} className="text-[13px] font-medium text-ink-5 tabular-nums">
               {metaLine}
             </motion.p>
             <h2
               id={titleId}
               aria-label={work.projectName}
-              className="mt-4 font-[family-name:var(--font-inter)] text-[40px] font-light leading-[1.02] tracking-[-0.045em] text-white sm:text-[64px]"
+              className="mt-4 font-[family-name:var(--font-inter)] text-[40px] font-light leading-[1.02] tracking-[-0.045em] text-ink sm:text-[64px]"
             >
               {titleWords.map((word, i) => (
                 <span key={i} aria-hidden="true" className="mr-[0.22em] inline-block overflow-hidden pb-[0.08em] align-bottom last:mr-0">
@@ -467,7 +467,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
             {description && (
               <motion.p
                 variants={itemVariants}
-                className="mt-6 max-w-[640px] whitespace-pre-line text-[17px] leading-[1.7] text-neutral-300 sm:text-[18px]"
+                className="mt-6 max-w-[640px] whitespace-pre-line text-[17px] leading-[1.7] text-ink-3 sm:text-[18px]"
               >
                 {description}
               </motion.p>
@@ -478,12 +478,12 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
           {(metaRows.length > 0 || stackGroups.length > 0) && (
             <motion.dl
               variants={itemVariants}
-              className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-white/[0.08] py-6 sm:grid-cols-4"
+              className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line/[0.08] py-6 sm:grid-cols-4"
             >
               {metaRows.map((row) => (
                 <div key={row.label}>
-                  <dt className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">{row.label}</dt>
-                  <dd className="mt-1.5 text-[14px] text-neutral-100">{row.value}</dd>
+                  <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-5">{row.label}</dt>
+                  <dd className="mt-1.5 text-[14px] text-ink-2">{row.value}</dd>
                 </div>
               ))}
             </motion.dl>
@@ -493,7 +493,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
           {work.projectImage && (
             <motion.div
               variants={itemVariants}
-              className="mt-12 overflow-hidden rounded-[14px] bg-[#111] ring-1 ring-white/[0.06]"
+              className="mt-12 overflow-hidden rounded-[14px] bg-surface-2 ring-1 ring-line/[0.06]"
             >
               <motion.img
                 src={work.projectImage}
@@ -512,11 +512,11 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
               {sections.map((section, index) => (
                 <section
                   key={`${section.title}-${index}`}
-                  className="grid gap-3 border-t border-white/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10"
+                  className="grid gap-3 border-t border-line/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10"
                 >
-                  <h3 className="text-[15px] font-semibold text-white">{section.title}</h3>
+                  <h3 className="text-[15px] font-semibold text-ink">{section.title}</h3>
                   {section.body && (
-                    <p className="whitespace-pre-line text-[15.5px] leading-[1.75] text-neutral-400">
+                    <p className="whitespace-pre-line text-[15.5px] leading-[1.75] text-ink-4">
                       {section.body}
                     </p>
                   )}
@@ -524,18 +524,18 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
               ))}
 
               {stackGroups.length > 0 && (
-                <section className="grid gap-3 border-t border-white/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10">
-                  <h3 className="text-[15px] font-semibold text-white">{isKo ? "기술 스택" : "Stack"}</h3>
+                <section className="grid gap-3 border-t border-line/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-10">
+                  <h3 className="text-[15px] font-semibold text-ink">{isKo ? "기술 스택" : "Stack"}</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {stackGroups.map((group, index) => (
                       <div key={group.group || index}>
                         {group.group && (
-                          <p className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">{group.group}</p>
+                          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-5">{group.group}</p>
                         )}
                         <p className="mt-1.5 flex flex-wrap items-center gap-y-1 leading-[1.8]">
                           {group.items.map((item, i) => (
                             <span key={item}>
-                              {i > 0 && <span className="mx-2 text-neutral-700">·</span>}
+                              {i > 0 && <span className="mx-2 text-ink-7">·</span>}
                               <TechTag>{item}</TechTag>
                             </span>
                           ))}
@@ -556,7 +556,7 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.7 }}
-                className="pointer-events-auto rounded-full border border-white/[0.1] bg-[#0b0b0b]/75 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+                className="pointer-events-auto rounded-full border border-line/[0.1] bg-surface/75 p-1.5 shadow-[var(--dock-shadow)] backdrop-blur-xl"
               >
                 <ProjectActions
                   primaryHref={primaryHref}
@@ -573,16 +573,16 @@ export default function WorkDetails({ work, techList = [], closeModal, returnFoc
               variants={itemVariants}
               type="button"
               onClick={onNext}
-              className="group mt-20 block w-full border-t border-white/[0.08] pt-8 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+              className="group mt-20 block w-full border-t border-line/[0.08] pt-8 text-left outline-none focus-visible:ring-2 focus-visible:ring-line/30"
             >
-              <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+              <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-ink-5">
                 {isKo ? "다음 프로젝트" : "Next project"}
               </span>
               <span className="mt-3 flex items-center justify-between gap-6">
-                <span className="font-[family-name:var(--font-inter)] text-[30px] font-light leading-tight tracking-[-0.04em] text-neutral-400 transition-colors duration-500 group-hover:text-white sm:text-[44px]">
+                <span className="font-[family-name:var(--font-inter)] text-[30px] font-light leading-tight tracking-[-0.04em] text-ink-4 transition-colors duration-500 group-hover:text-ink sm:text-[44px]">
                   {nextWork.projectName}
                 </span>
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-all duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:border-white group-hover:bg-white group-hover:text-black">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-line/15 text-ink-3 transition-all duration-500 ease-[cubic-bezier(.76,0,.24,1)] group-hover:border-ink group-hover:bg-ink group-hover:text-canvas">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-500 group-hover:translate-x-0.5">
                     <path d="M5 12h14" />
                     <path d="m13 6 6 6-6 6" />

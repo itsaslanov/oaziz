@@ -29,11 +29,11 @@ export async function GET(request) {
       data,
       source: 'supabase',
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({
       data: fallback,
       source: 'fallback',
-      warning: error.message,
+      warning: 'Database request failed.',
     });
   }
 }

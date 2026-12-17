@@ -11,6 +11,7 @@ import {
   ShieldCheckIcon,
 } from './AdminActionIcons';
 import { adminFetch, getSupabaseForAdmin } from './adminApi';
+import useLockDarkTheme from './useLockDarkTheme';
 import {
   adminAlert,
   adminButton,
@@ -19,6 +20,7 @@ import {
 } from './adminStyles';
 
 export default function AdminLoginForm() {
+  useLockDarkTheme();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -14,9 +14,13 @@ create table if not exists public.site_profile (
   id text primary key default 'main',
   avatar_image text not null default 'user.png',
   verified_image text not null default 'verified.png',
+  contact_email text not null default 'its.aslanov@gmail.com',
   is_published boolean not null default true,
   updated_at timestamptz not null default now()
 );
+
+alter table public.site_profile
+add column if not exists contact_email text not null default 'its.aslanov@gmail.com';
 
 create table if not exists public.site_profile_translations (
   profile_id text not null references public.site_profile(id) on delete cascade,
@@ -24,8 +28,12 @@ create table if not exists public.site_profile_translations (
   full_name text not null,
   headline text not null,
   about text not null,
+  resume_pdf text,
   primary key (profile_id, locale)
 );
+
+alter table public.site_profile_translations
+add column if not exists resume_pdf text;
 
 create table if not exists public.works (
   id text primary key default gen_random_uuid()::text,
@@ -427,13 +435,14 @@ values (
   'portfolio-images',
   'portfolio-images',
   true,
-  5242880,
+  10485760,
   array[
     'image/jpeg',
     'image/png',
     'image/webp',
     'image/gif',
-    'image/avif'
+    'image/avif',
+    'application/pdf'
   ]
 )
 on conflict (id) do update set
@@ -501,14 +510,15 @@ on conflict (id) do update set
   verified_image = excluded.verified_image,
   is_published = excluded.is_published;
 
-insert into public.site_profile_translations (profile_id, locale, full_name, headline, about)
+insert into public.site_profile_translations (profile_id, locale, full_name, headline, about, resume_pdf)
 values
-  ('main', 'en', 'Aslanov Azizbek', 'Full-Stack Developer & UI/UX Designer', 'I build real-time web apps and design the interfaces for them. Currently studying Business Administration to connect product and business.'),
-  ('main', 'ko', '아슬라노프 아지즈벡', '풀스택 개발자 & UI/UX 디자이너', '실시간 웹 애플리케이션을 개발하고 그 인터페이스를 직접 디자인합니다. 현재 경영학을 공부하며 기술과 비즈니스를 연결하고 있습니다.')
+  ('main', 'en', 'Aslanov Azizbek', 'Full-Stack Developer & UI/UX Designer', 'I build real-time web apps and design the interfaces for them. Currently studying Business Administration to connect product and business.', '/azizbek-aslanov-resume.pdf'),
+  ('main', 'ko', '아슬라노프 아지즈벡', '풀스택 개발자 & UI/UX 디자이너', '실시간 웹 애플리케이션을 개발하고 그 인터페이스를 직접 디자인합니다. 현재 경영학을 공부하며 기술과 비즈니스를 연결하고 있습니다.', '/azizbek-aslanov-resume.pdf')
 on conflict (profile_id, locale) do update set
   full_name = excluded.full_name,
   headline = excluded.headline,
-  about = excluded.about;
+  about = excluded.about,
+  resume_pdf = excluded.resume_pdf;
 
 insert into public.experiences (id, company, period_start, period_end, sort_order, is_published)
 values
@@ -573,9 +583,9 @@ on conflict (work_id, locale) do update set
 
 insert into public.socials (id, link, sort_order, is_published)
 values
-  ('1231231232152365346123', 'https://www.instagram.com/kr.oaziz', 10, true),
-  ('213643634131251546', 'https://github.com/itsaslanov', 20, true),
-  ('56723452342352341212', 'https://www.linkedin.com/in/itsaslanov', 30, true)
+  ('213643634131251546', 'https://github.com/itsaslanov', 10, true),
+  ('56723452342352341212', 'https://www.linkedin.com/in/itsaslanov', 20, true),
+  ('1231231232152365346123', 'https://www.instagram.com/kr.oaziz', 30, true)
 on conflict (id) do update set
   link = excluded.link,
   sort_order = excluded.sort_order,

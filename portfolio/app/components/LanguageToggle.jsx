@@ -17,14 +17,14 @@ export default function LanguageToggle({ className = '' }) {
         const active = locale === lang;
         return (
           <span key={lang} className="flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden="true" className="text-neutral-700">/</span>}
+            {i > 0 && <span aria-hidden="true" className="text-ink-7">/</span>}
             <button
               type="button"
               aria-pressed={active}
               aria-label={lang === 'ko' ? '한국어' : 'English'}
               onClick={() => !active && setLanguage(lang)}
-              className={`rounded px-0.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40 ${
-                active ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+              className={`rounded px-0.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-1 focus-visible:outline-line/40 ${
+                active ? 'text-ink' : 'text-ink-5 hover:text-ink-3'
               }`}
             >
               {lang === 'ko' ? <span lang="ko">한국어</span> : 'EN'}

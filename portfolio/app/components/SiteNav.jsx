@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
 import LanguageToggle from "@/app/components/LanguageToggle";
+import ThemeToggle from "@/app/components/ThemeToggle";
 
 const EASE = [0.76, 0, 0.24, 1];
 
@@ -163,13 +164,13 @@ export default function SiteNav() {
     <motion.nav
       aria-label="Main"
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
-        scrolled ? "border-b border-white/[0.06] bg-black/60 backdrop-blur-xl" : "border-b border-transparent"
+        scrolled ? "border-b border-line/[0.06] bg-canvas/60 backdrop-blur-xl" : "border-b border-transparent"
       }`}
       initial={reduce ? false : { y: "-100%", opacity: 0 }}
       animate={{ y: ready ? "0%" : "-100%", opacity: ready ? 1 : 0 }}
       transition={{ duration: 0.7, ease: EASE }}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[800px] items-center justify-between gap-6 px-5 text-[12.5px] font-medium text-neutral-500 sm:px-6 lg:px-0">
+      <div className="mx-auto flex h-14 w-full max-w-[800px] items-center justify-between gap-6 px-5 text-[12.5px] font-medium text-ink-5 sm:px-6 lg:px-0">
         {/* Left: the logo at the top of the page; once you scroll into a
             section it rolls to where you are. */}
         <a href="#top" className="relative block h-5 min-w-0 flex-1 overflow-hidden" aria-live="polite">
@@ -177,12 +178,12 @@ export default function SiteNav() {
               overlap or get stuck. */}
           <motion.span
             aria-hidden={Boolean(current)}
-            className="absolute inset-0 flex items-center whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] text-white"
+            className="absolute inset-0 flex items-center whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] text-ink"
             initial={false}
             animate={reduce ? { opacity: current ? 0 : 1 } : { y: current ? "-110%" : "0%" }}
             transition={{ duration: 0.55, ease: EASE }}
           >
-            oaziz<span className="text-neutral-500">.cc</span>
+            oaziz<span className="text-ink-5">.cc</span>
           </motion.span>
 
           <motion.span
@@ -194,14 +195,14 @@ export default function SiteNav() {
           >
             {(current || lastSection) && (
               <>
-                <Roll id={(current || lastSection).id} reduce={reduce} className="tabular-nums text-neutral-600">
+                <Roll id={(current || lastSection).id} reduce={reduce} className="tabular-nums text-ink-6">
                   {(current || lastSection).index}
                 </Roll>
-                <Roll id={`${(current || lastSection).id}-${locale}`} reduce={reduce} className="text-[13px] text-white">
+                <Roll id={`${(current || lastSection).id}-${locale}`} reduce={reduce} className="text-[13px] text-ink">
                   {locale === "ko" ? (current || lastSection).ko : (current || lastSection).en}
                 </Roll>
-                {itemName && <span className="text-neutral-700">—</span>}
-                <Roll id={`${active}-${index}-${itemName}`} reduce={reduce} className="min-w-0 max-w-[220px] text-neutral-400">
+                {itemName && <span className="text-ink-7">—</span>}
+                <Roll id={`${active}-${index}-${itemName}`} reduce={reduce} className="min-w-0 max-w-[220px] text-ink-4">
                   <span className="block truncate">{itemName}</span>
                 </Roll>
               </>
@@ -209,13 +210,16 @@ export default function SiteNav() {
           </motion.span>
         </a>
 
-        <LanguageToggle />
+        <div className="flex items-center gap-2.5">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </div>
 
       {/* Page progress: a hairline along the bar's bottom edge */}
       <motion.div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-[-1px] h-px origin-left bg-white/70"
+        className="absolute inset-x-0 bottom-[-1px] h-px origin-left bg-ink/70"
         style={{ scaleX: reduce ? scrollYProgress : progress, opacity: scrolled ? 1 : 0 }}
       />
     </motion.nav>

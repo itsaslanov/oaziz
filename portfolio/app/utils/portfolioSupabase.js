@@ -15,6 +15,8 @@ export function getEmptyPortfolioData() {
       fullName: '',
       headline: '',
       about: '',
+      email: '',
+      resume_pdf: '/azizbek-aslanov-resume.pdf',
     },
     experience: [],
     work: [],
@@ -194,6 +196,7 @@ export async function fetchPublicPortfolioData(supabase, locale) {
         _id: item.id,
         link: item.link || '',
         name: text?.name || '',
+        sortOrder: item.sort_order ?? 0,
       };
     }
   );
@@ -206,6 +209,13 @@ export async function fetchPublicPortfolioData(supabase, locale) {
             fullName: siteTranslation.full_name || '',
             headline: siteTranslation.headline || '',
             about: siteTranslation.about || '',
+            email: siteProfile.contact_email || '',
+            // Older databases may not have resume_pdf yet: keep the built-in
+            // resume until the profile-links migration has been applied.
+            resume_pdf:
+              siteTranslation.resume_pdf === undefined
+                ? '/azizbek-aslanov-resume.pdf'
+                : siteTranslation.resume_pdf || '',
           }
         : getEmptyPortfolioData().user,
     experience,
@@ -294,6 +304,83 @@ export async function fetchAdminExperiences(supabase) {
             description: text.description,
           },
         ])
+    ),
+  }));
+}
+
+export async function fetchAdminSiteProfile(supabase) {
+  const [profileResult, translationsResult] = await Promise.all([
+    supabase
+      .from('site_profile')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(1),
+    supabase.from('site_profile_translations').select('*'),
+  ]);
+
+  if (profileResult.error) {
+    throw profileResult.error;
+  }
+
+  if (translationsResult.error) {
+    throw translationsResult.error;
+  }
+
+  const profile = profileResult.data?.[0] || null;
+  const translations = Object.fromEntries(
+    ['en', 'ko'].map((locale) => {
+      const text = profile
+        ? (translationsResult.data || []).find(
+            (item) => item.profile_id === profile.id && item.locale === locale
+          )
+        : null;
+
+      return [
+        locale,
+        {
+          fullName: text?.full_name || '',
+          headline: text?.headline || '',
+          about: text?.about || '',
+          resumePdf: text?.resume_pdf || '',
+        },
+      ];
+    })
+  );
+
+  return {
+    id: profile?.id || 'main',
+    isPublished: profile ? Boolean(profile.is_published) : true,
+    contactEmail: profile?.contact_email || '',
+    translations,
+  };
+}
+
+export async function fetchAdminSocials(supabase) {
+  const [socialsResult, translationsResult] = await Promise.all([
+    supabase.from('socials').select('*').order('sort_order', { ascending: true }),
+    supabase.from('social_translations').select('*'),
+  ]);
+
+  if (socialsResult.error) {
+    throw socialsResult.error;
+  }
+
+  if (translationsResult.error) {
+    throw translationsResult.error;
+  }
+
+  return (socialsResult.data || []).map((item) => ({
+    id: item.id,
+    link: item.link || '',
+    sortOrder: item.sort_order ?? 0,
+    isPublished: Boolean(item.is_published),
+    translations: Object.fromEntries(
+      ['en', 'ko'].map((locale) => {
+        const text = (translationsResult.data || []).find(
+          (entry) => entry.social_id === item.id && entry.locale === locale
+        );
+        return [locale, { name: text?.name || '' }];
+      })
     ),
   }));
 }

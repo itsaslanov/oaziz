@@ -27,12 +27,13 @@ function ArrowUpRightIcon({ size, className }) {
 
 // statusLabel switches the eyebrow text, e.g. <Footer statusLabel="Booked" />
 export default function Footer({
-  email = "its.aslanov@gmail.com",
+  email,
   statusLabel,
 }) {
   const { locale } = useLanguage();
   const { data } = usePortfolioData();
   const social = sortSocialLinks(data.social);
+  const contactEmail = email || data.user?.email || "its.aslanov@gmail.com";
   const isKo = locale === "ko";
   const currentYear = new Date().getFullYear();
   const status = statusLabel ?? (isKo ? "작업 가능" : "Available for work");
@@ -54,8 +55,8 @@ export default function Footer({
           <p className="type-eyebrow">{status}</p>
 
           <a
-            href={`mailto:${email}`}
-            className="type-section-title mt-3 inline-flex items-center gap-2 rounded-sm leading-tight outline-none transition-opacity duration-150 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-white/20"
+            href={`mailto:${contactEmail}`}
+            className="type-section-title mt-3 inline-flex items-center gap-2 rounded-sm leading-tight outline-none transition-opacity duration-150 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-line/20"
           >
             {isKo ? "함께 만들어요" : "Let's build something"}
             <ArrowUpRightIcon size={24} className="shrink-0" />
@@ -71,12 +72,12 @@ export default function Footer({
                     href={item.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group/link inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-[#d4d4d8] outline-none transition-colors duration-150 hover:text-white focus-visible:text-white focus-visible:ring-2 focus-visible:ring-white/20"
+                    className="group/link inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-ink-3 outline-none transition-colors duration-150 hover:text-ink focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-line/20"
                   >
                     {item.name}
                     <ArrowUpRightIcon
                       size={12}
-                      className="text-[#71717a] transition-colors duration-150 group-hover/link:text-[#a1a1aa]"
+                      className="text-ink-5 transition-colors duration-150 group-hover/link:text-ink-4"
                     />
                   </a>
                 </li>
@@ -94,7 +95,7 @@ export default function Footer({
         <p className="type-meta-secondary">
           © {currentYear} Aziz · Busan
         </p>
-        <p className="type-eyebrow text-[#8a8a8a]">
+        <p className="type-eyebrow">
           {isKo ? "2019년부터" : "Est. 2019"}
         </p>
       </div>

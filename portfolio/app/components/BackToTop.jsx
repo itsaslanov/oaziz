@@ -96,7 +96,7 @@ export default function BackToTop() {
         title={label}
         aria-hidden={!visible}
         tabIndex={visible ? 0 : -1}
-        className={`group relative inline-flex size-11 items-center justify-center rounded-full border border-white/[0.12] bg-black/70 text-white/80 outline-none backdrop-blur-md transition-[opacity,transform,border-color,color] duration-200 ease-out hover:-translate-y-0.5 hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 motion-reduce:transition-opacity ${
+        className={`group relative inline-flex size-11 items-center justify-center rounded-full border border-line/[0.12] bg-canvas/70 text-ink/80 outline-none backdrop-blur-md transition-[opacity,transform,border-color,color] duration-200 ease-out hover:-translate-y-0.5 hover:border-line/25 hover:text-ink focus-visible:ring-2 focus-visible:ring-line/40 motion-reduce:transition-opacity ${
           visible
             ? "translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-2 scale-90 opacity-0"
@@ -115,7 +115,8 @@ export default function BackToTop() {
             cy={SIZE / 2}
             r={RING_RADIUS}
             fill="none"
-            stroke="rgba(255,255,255,0.85)"
+            stroke="currentColor"
+            strokeOpacity="0.85"
             strokeWidth="1.5"
             strokeLinecap="round"
             ref={ringRef}

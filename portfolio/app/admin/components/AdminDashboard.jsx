@@ -20,6 +20,7 @@ const EMPTY_MODULE_SUMMARY = {
 const EMPTY_SUMMARY = {
   works: EMPTY_MODULE_SUMMARY,
   experiences: EMPTY_MODULE_SUMMARY,
+  socials: EMPTY_MODULE_SUMMARY,
 };
 
 const numberFormatter = new Intl.NumberFormat('en-US');
@@ -51,7 +52,7 @@ function MetricValue({ loading, value }) {
   );
 }
 
-function CountGlass({ loading, progress, summary }) {
+function CountGlass({ loading, metricLabel = 'Posts', progress, summary }) {
   return (
     <div className="relative min-h-[166px] overflow-hidden rounded-md border border-white/[0.10] bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.024))] px-4 py-4 shadow-[0_18px_50px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.065),inset_0_-1px_0_rgba(255,255,255,0.025)] backdrop-blur-xl">
       <div
@@ -65,7 +66,7 @@ function CountGlass({ loading, progress, summary }) {
       <div className="relative flex min-h-[134px] flex-col justify-end">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500">
-            Posts
+            {metricLabel}
           </p>
           <MetricValue loading={loading} value={summary.total} />
         </div>
@@ -88,6 +89,7 @@ function DashboardCard({
   href,
   label,
   loading,
+  metricLabel,
   progress,
   summary,
 }) {
@@ -107,7 +109,12 @@ function DashboardCard({
 
         <div className="mt-auto pt-7">
           <div className="border-t border-white/[0.07] pt-5">
-            <CountGlass loading={loading} progress={progress} summary={summary} />
+            <CountGlass
+              loading={loading}
+              metricLabel={metricLabel}
+              progress={progress}
+              summary={summary}
+            />
           </div>
         </div>
       </div>
@@ -125,11 +132,17 @@ export default function AdminDashboard() {
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const maxTotal = Math.max(summary.works.total, summary.experiences.total);
+  const maxTotal = Math.max(
+    summary.works.total,
+    summary.experiences.total,
+    summary.socials.total
+  );
   const worksProgress =
     maxTotal > 0 ? Math.round((summary.works.total / maxTotal) * 100) : 0;
   const experiencesProgress =
     maxTotal > 0 ? Math.round((summary.experiences.total / maxTotal) * 100) : 0;
+  const profileProgress =
+    maxTotal > 0 ? Math.round((summary.socials.total / maxTotal) * 100) : 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +154,7 @@ export default function AdminDashboard() {
         setSummary({
           works: normalizeModuleSummary(payload.summary?.works),
           experiences: normalizeModuleSummary(payload.summary?.experiences),
+          socials: normalizeModuleSummary(payload.summary?.socials),
         });
         setError('');
       })
@@ -166,7 +180,7 @@ export default function AdminDashboard() {
         <p className={adminAlert.error}>{error}</p>
       )}
 
-      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 sm:gap-5">
+      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         <DashboardCard
           href="/admin/works"
           label="Works"
@@ -182,6 +196,15 @@ export default function AdminDashboard() {
           loading={loading}
           progress={experiencesProgress}
           summary={summary.experiences}
+        />
+        <DashboardCard
+          href="/admin/profile"
+          label="Profile & Links"
+          description="Edit profile details, contact email, resume PDF, and social links."
+          loading={loading}
+          metricLabel="Links"
+          progress={profileProgress}
+          summary={summary.socials}
         />
       </div>
     </div>

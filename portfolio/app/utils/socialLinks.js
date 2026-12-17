@@ -1,5 +1,6 @@
 // One order for social links everywhere (profile card, footer).
-// Links not listed keep their original order after these.
+// Admin-managed links carry an explicit sortOrder. Links without one keep the
+// legacy order: GitHub, LinkedIn, Instagram, then the rest.
 const LINK_ORDER = ['github.com', 'linkedin.com', 'instagram.com'];
 
 function linkRank(link) {
@@ -7,6 +8,31 @@ function linkRank(link) {
   return index === -1 ? LINK_ORDER.length : index;
 }
 
+function explicitOrder(item) {
+  if (
+    !item ||
+    item.sortOrder === undefined ||
+    item.sortOrder === null ||
+    item.sortOrder === ''
+  ) {
+    return null;
+  }
+
+  const order = Number(item.sortOrder);
+  return Number.isFinite(order) ? order : null;
+}
+
 export function sortSocialLinks(social = []) {
-  return [...social].sort((a, b) => linkRank(a.link) - linkRank(b.link));
+  return [...social].sort((a, b) => {
+    const aOrder = explicitOrder(a);
+    const bOrder = explicitOrder(b);
+
+    if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
+      return aOrder - bOrder;
+    }
+    if (aOrder !== null && bOrder === null) return -1;
+    if (aOrder === null && bOrder !== null) return 1;
+
+    return linkRank(a?.link) - linkRank(b?.link);
+  });
 }

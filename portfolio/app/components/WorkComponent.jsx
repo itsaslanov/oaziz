@@ -151,16 +151,16 @@ function WorkRow({ card, index, locale, openDetails }) {
       variants={rowMotion}
       initial="hidden"
       animate="show"
-      className="peer/row border-b border-[#1c1c1c]"
+      className="peer/row border-b border-edge"
     >
       <a
         href={card.projectPreview || "#"}
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleClick}
-        className="group grid gap-5 py-8 outline-none transition-opacity duration-500 group-hover/list:opacity-40 hover:opacity-100! focus-visible:opacity-100! focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-4 focus-visible:ring-offset-black md:grid-cols-[220px_minmax(0,1fr)_auto] md:items-center md:gap-10"
+        className="group grid gap-5 py-8 outline-none transition-opacity duration-500 group-hover/list:opacity-40 hover:opacity-100! focus-visible:opacity-100! focus-visible:ring-2 focus-visible:ring-line/25 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas md:grid-cols-[220px_minmax(0,1fr)_auto] md:items-center md:gap-10"
       >
-        <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-[#0d0d0d] ring-1 ring-white/[0.12] transition-shadow duration-500 group-hover:ring-white/[0.24]">
+        <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-surface-3 ring-1 ring-line/[0.12] transition-shadow duration-500 group-hover:ring-line/[0.24]">
           {card.projectImage && (
             <img
               className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.05]"
@@ -172,25 +172,25 @@ function WorkRow({ card, index, locale, openDetails }) {
         </div>
 
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-neutral-500 tabular-nums">
+          <p className="text-[12px] font-medium text-ink-5 tabular-nums">
             {meta}
             {domain && (
               <>
                 {meta && " · "}
-                <span className="text-neutral-400">{domain}</span>
+                <span className="text-ink-4">{domain}</span>
               </>
             )}
           </p>
-          <h3 className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-white sm:text-[22px]">
+          <h3 className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-ink sm:text-[22px]">
             {card.projectName}
           </h3>
           {description && (
-            <p className="mt-2 line-clamp-2 text-[14.5px] leading-[1.65] text-neutral-400">
+            <p className="mt-2 line-clamp-2 text-[14.5px] leading-[1.65] text-ink-4">
               {description}
             </p>
           )}
           {techList.length > 0 && (
-            <p className="mt-3 text-[12.5px] text-neutral-500">
+            <p className="mt-3 text-[12.5px] text-ink-5">
               {techList.join("  ·  ")}
             </p>
           )}
@@ -198,7 +198,7 @@ function WorkRow({ card, index, locale, openDetails }) {
 
         <span
           aria-hidden="true"
-          className="hidden size-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:border-white group-hover:bg-white group-hover:text-black md:flex"
+          className="hidden size-11 shrink-0 items-center justify-center rounded-full border border-line/15 text-ink-3 transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:border-ink group-hover:bg-ink group-hover:text-canvas md:flex"
         >
           <span className="transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-rotate-45">
             <ArrowRightIcon />
@@ -257,14 +257,14 @@ function WorkFilterTabs({ locale, counts, activeFilter, panelId, onChange }) {
             aria-controls={panelId}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(filter.value)}
-            className={`relative shrink-0 whitespace-nowrap rounded-sm pb-3 pt-1 text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/30 sm:text-sm ${
-              active ? "text-white" : "text-[#8a8a8a] hover:text-white"
+            className={`relative shrink-0 whitespace-nowrap rounded-sm pb-3 pt-1 text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line/30 sm:text-sm ${
+              active ? "text-ink" : "text-ink-5 hover:text-ink"
             }`}
           >
             {filter.labels[locale] || filter.labels.en}
             <span
               className={`ml-1.5 tabular-nums ${
-                active ? "text-[#a1a1aa]" : "text-[#5f5f5f]"
+                active ? "text-ink-4" : "text-ink-6"
               }`}
             >
               {counts[filter.value] || 0}
@@ -273,7 +273,7 @@ function WorkFilterTabs({ locale, counts, activeFilter, panelId, onChange }) {
               <motion.span
                 layoutId={`${panelId}-tab-underline`}
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-0.5 bg-white"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-ink"
                 transition={{ duration: 0.2, ease: "easeOut" }}
               />
             )}
@@ -334,7 +334,7 @@ export default function WorkComponent() {
       viewport={{ once: true, margin: "-90px" }}
     >
       <motion.div
-        className="flex flex-col gap-4 border-b border-[#1c1c1c] sm:flex-row sm:items-end sm:justify-between sm:gap-6"
+        className="flex flex-col gap-4 border-b border-edge sm:flex-row sm:items-end sm:justify-between sm:gap-6"
         variants={sectionMotion}
       >
         <div className="sm:pb-3">
@@ -360,7 +360,7 @@ export default function WorkComponent() {
         aria-labelledby={`${panelId}-tab-${activeFilter}`}
       >
         {filteredWork.length === 0 ? (
-          <p className="px-3.5 py-5 text-sm font-semibold text-neutral-500 sm:px-5">
+          <p className="px-3.5 py-5 text-sm font-semibold text-ink-5 sm:px-5">
             {locale === "ko" ? "\uc774 \ubdf0\uc5d0 \ud45c\uc2dc\ud560 \uc791\uc5c5\uc774 \uc544\uc9c1 \uc5c6\uc2b5\ub2c8\ub2e4." : "No posts in this view yet."}
           </p>
         ) : (

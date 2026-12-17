@@ -85,7 +85,7 @@ function getSkeletonMonthLabels(locale) {
 function LoadingLine({ className = "" }) {
   return (
     <span
-      className={`block animate-pulse rounded-sm bg-gradient-to-r from-white/[0.06] via-white/[0.13] to-white/[0.06] ${className}`}
+      className={`block animate-pulse rounded-sm bg-gradient-to-r from-line/[0.06] via-line/[0.13] to-line/[0.06] ${className}`}
       aria-hidden="true"
     />
   );
@@ -99,7 +99,7 @@ function LoadingAchievements() {
         {Array.from({ length: 4 }).map((_, index) => (
           <span
             key={index}
-            className="size-11 animate-pulse rounded-full border border-white/[0.1] bg-white/[0.045] shadow-[0_10px_24px_rgba(0,0,0,0.18)]"
+            className="size-11 animate-pulse rounded-full border border-line/[0.1] bg-line/[0.045] shadow-[0_10px_24px_rgba(0,0,0,0.18)]"
             aria-hidden="true"
           />
         ))}
@@ -319,7 +319,7 @@ export default function GithubContributions() {
     >
       <div className="mb-6 flex items-end justify-between gap-4 md:mb-[36px]">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500 sm:px-3 sm:text-[11px] sm:tracking-[0.16em]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line/[0.07] bg-canvas/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-5 sm:px-3 sm:text-[11px] sm:tracking-[0.16em]">
             <motion.span
               className="size-1.5 rounded-full bg-[#39d353]"
               animate={{ opacity: [0.45, 1, 0.45] }}
@@ -327,7 +327,7 @@ export default function GithubContributions() {
             />
             {text.eyebrow}
           </span>
-          <h2 className="mt-3 text-lg font-bold text-white sm:text-xl">
+          <h2 className="mt-3 text-lg font-bold text-ink sm:text-xl">
             {text.heading}
           </h2>
         </div>
@@ -335,21 +335,21 @@ export default function GithubContributions() {
           href={profileUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden rounded-full border border-white/[0.08] bg-black/25 px-3 py-1 text-xs font-bold text-neutral-500 transition-colors duration-100 hover:border-[#39d353]/40 hover:text-white sm:inline-flex"
+          className="hidden rounded-full border border-line/[0.08] bg-canvas/25 px-3 py-1 text-xs font-bold text-ink-5 transition-colors duration-100 hover:border-[#39d353]/40 hover:text-ink sm:inline-flex"
         >
           {text.open}
         </a>
       </div>
 
       <motion.div
-        className="group relative overflow-hidden rounded-sm border border-white/[0.07] bg-black/15 p-4 backdrop-blur-sm transition-colors duration-200 hover:border-white/[0.11] hover:bg-white/[0.018] sm:p-6"
+        className="group relative overflow-hidden rounded-sm border border-line/[0.07] bg-canvas/15 p-4 backdrop-blur-sm transition-colors duration-200 hover:border-line/[0.11] hover:bg-line/[0.018] sm:p-6"
         whileHover={{ y: -2 }}
         transition={{ type: "spring", stiffness: 240, damping: 24 }}
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(440px_circle_at_18%_0%,rgba(57,211,83,0.11),transparent_62%)] opacity-80" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-        <div className="pointer-events-none absolute left-2 top-2 size-5 border-l border-t border-white/[0.12]" />
-        <div className="pointer-events-none absolute bottom-2 right-2 size-5 border-b border-r border-white/[0.12]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-line/25 to-transparent" />
+        <div className="pointer-events-none absolute left-2 top-2 size-5 border-l border-t border-line/[0.12]" />
+        <div className="pointer-events-none absolute bottom-2 right-2 size-5 border-b border-r border-line/[0.12]" />
 
         <div className="relative z-10" ref={yearMenuRef}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -362,17 +362,17 @@ export default function GithubContributions() {
                 </>
               ) : (
                 <>
-                  <p className="text-base font-bold leading-none text-white sm:text-lg">
+                  <p className="text-base font-bold leading-none text-ink sm:text-lg">
                     {totalContributionText(totalContributions, displayYear, locale, text)}
                   </p>
-                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.12em] text-neutral-600">
+                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.12em] text-ink-6">
                     @{contributions?.username || githubUsername || "github"}
                   </p>
                 </>
               )}
               {!isLoading && achievements.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-neutral-500">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-5">
                     {text.achievements}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -382,7 +382,7 @@ export default function GithubContributions() {
                         href={achievement.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group/badge relative size-11 overflow-hidden rounded-full border border-white/[0.14] bg-white/[0.035] p-0.5 shadow-[0_10px_24px_rgba(0,0,0,0.22)] transition duration-150 hover:-translate-y-0.5 hover:border-[#39d353]/45 hover:shadow-[0_14px_30px_rgba(57,211,83,0.12)]"
+                        className="group/badge relative size-11 overflow-hidden rounded-full border border-line/[0.14] bg-line/[0.035] p-0.5 shadow-[0_10px_24px_rgba(0,0,0,0.22)] transition duration-150 hover:-translate-y-0.5 hover:border-[#39d353]/45 hover:shadow-[0_14px_30px_rgba(57,211,83,0.12)]"
                         title={achievement.name}
                         aria-label={achievement.name}
                       >
@@ -391,7 +391,7 @@ export default function GithubContributions() {
                           alt=""
                           className="h-full w-full rounded-full object-cover"
                         />
-                        <span className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.18] to-transparent opacity-60" />
+                        <span className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-line/[0.18] to-transparent opacity-60" />
                       </a>
                     ))}
                   </div>
@@ -399,20 +399,20 @@ export default function GithubContributions() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-7 w-fit items-center gap-1.5 rounded-full border border-[#39d353]/18 bg-[#39d353]/[0.07] px-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#9be9a8]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+              <span className="inline-flex h-7 w-fit items-center gap-1.5 rounded-full border border-[#39d353]/18 bg-[#39d353]/[0.07] px-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-live shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
                 <span className={`size-1 rounded-full bg-[#39d353] ${isLoading ? "animate-ping" : ""}`} />
                 {hasLiveData ? statusLabel(contributions?.source, text) : text.loading}
               </span>
               <button
                 type="button"
                 onClick={() => setYearMenuOpen((open) => !open)}
-                className="group/year inline-flex h-8 min-w-[96px] items-center justify-between gap-2 rounded-sm border border-white/[0.1] bg-black/35 px-3 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_rgba(0,0,0,0.28)] outline-none transition-colors duration-150 hover:border-[#2F44CE]/60 hover:bg-white/[0.04] focus:border-[#2F44CE] focus:ring-2 focus:ring-[#2F44CE]/25"
+                className="group/year inline-flex h-8 min-w-[96px] items-center justify-between gap-2 rounded-sm border border-line/[0.1] bg-canvas/35 px-3 text-sm font-bold text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_rgba(0,0,0,0.28)] outline-none transition-colors duration-150 hover:border-[#2F44CE]/60 hover:bg-line/[0.04] focus:border-[#2F44CE] focus:ring-2 focus:ring-[#2F44CE]/25"
                 aria-haspopup="listbox"
                 aria-expanded={yearMenuOpen}
               >
                 <span>{displayYear}</span>
                 <span
-                  className={`size-2 rotate-45 border-b border-r border-neutral-300 transition duration-150 group-hover/year:border-white ${
+                  className={`size-2 rotate-45 border-b border-r border-ink-3 transition duration-150 group-hover/year:border-ink ${
                     yearMenuOpen ? "translate-y-0.5 rotate-[225deg]" : ""
                   }`}
                 />
@@ -422,7 +422,7 @@ export default function GithubContributions() {
 
           {yearMenuOpen && (
             <motion.div
-              className="mt-3 grid grid-cols-3 gap-1.5 rounded-sm border border-white/[0.08] bg-black/45 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_46px_rgba(0,0,0,0.32)] backdrop-blur-md sm:grid-cols-6"
+              className="mt-3 grid grid-cols-3 gap-1.5 rounded-sm border border-line/[0.08] bg-canvas/45 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_46px_rgba(0,0,0,0.32)] backdrop-blur-md sm:grid-cols-6"
               role="listbox"
               initial={{ opacity: 0, y: -4, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -442,7 +442,7 @@ export default function GithubContributions() {
                     className={`h-9 rounded-sm border px-3 text-sm font-bold transition-colors duration-150 ${
                       active
                         ? "border-[#5164ff]/60 bg-[#2F44CE] text-white shadow-[0_10px_24px_rgba(47,68,206,0.24)]"
-                        : "border-white/[0.055] bg-black/20 text-neutral-400 hover:border-white/[0.12] hover:bg-white/[0.045] hover:text-white"
+                        : "border-line/[0.055] bg-canvas/20 text-ink-4 hover:border-line/[0.12] hover:bg-line/[0.045] hover:text-ink"
                     }`}
                     role="option"
                     aria-selected={active}
@@ -458,7 +458,7 @@ export default function GithubContributions() {
         <div className="relative z-10 mt-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="w-max" style={{ width: `${heatmapWidth}px` }}>
             <div
-              className="ml-9 grid h-4 gap-px text-[10px] font-bold leading-none text-neutral-500"
+              className="ml-9 grid h-4 gap-px text-[10px] font-bold leading-none text-ink-5"
               style={{ gridTemplateColumns: weekColumns }}
             >
               {monthLabels.map((month) => (
@@ -474,7 +474,7 @@ export default function GithubContributions() {
 
             <div className="mt-1 flex gap-2">
               <div
-                className="grid w-7 grid-rows-7 gap-px pt-px text-[10px] font-bold text-neutral-400"
+                className="grid w-7 grid-rows-7 gap-px pt-px text-[10px] font-bold text-ink-4"
                 style={{ lineHeight: `${cellSize}px` }}
               >
                 {weekdayLabels.map((label, index) => (
@@ -529,7 +529,7 @@ export default function GithubContributions() {
           </div>
         </div>
 
-        <div className="relative z-10 mt-5 flex flex-col gap-3 border-t border-white/[0.06] pt-4 text-xs text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative z-10 mt-5 flex flex-col gap-3 border-t border-line/[0.06] pt-4 text-xs text-ink-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-semibold">
             {totalContributions > 0 || isLoading ? profileUrl.replace("https://", "") : text.empty}
           </p>

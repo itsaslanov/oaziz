@@ -9,8 +9,10 @@ import {
   DashboardIcon,
   ExternalLinkIcon,
   TimelineIcon,
+  UserIcon,
 } from './AdminActionIcons';
 import { adminFetch, getSupabaseForAdmin } from './adminApi';
+import useLockDarkTheme from './useLockDarkTheme';
 import {
   adminAlert,
   adminBadge,
@@ -21,6 +23,7 @@ import {
 } from './adminStyles';
 
 export default function AdminShell({ title, children }) {
+  useLockDarkTheme();
   const router = useRouter();
   const pathname = usePathname();
   const adminName = 'Admin user';
@@ -229,6 +232,7 @@ export default function AdminShell({ title, children }) {
             {navLink('/admin', 'Dashboard', DashboardIcon)}
             {navLink('/admin/works', 'Works', BriefcaseIcon)}
             {navLink('/admin/experiences', 'Experiences', TimelineIcon)}
+            {navLink('/admin/profile', 'Profile', UserIcon)}
           </div>
 
           <Link

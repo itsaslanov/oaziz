@@ -73,36 +73,36 @@ function Role({ role, locale, showLine }) {
       <span
         aria-hidden="true"
         className={`absolute left-0 top-[9px] size-[7px] rounded-full ${
-          current ? "bg-emerald-400" : "bg-neutral-600"
+          current ? "bg-live" : "bg-ink-6"
         }`}
       />
       {showLine && (
         <span
           aria-hidden="true"
-          className="absolute left-[3px] top-[22px] bottom-[-26px] w-px bg-neutral-800"
+          className="absolute left-[3px] top-[22px] bottom-[-26px] w-px bg-line/10"
         />
       )}
 
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-        <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-white">
+        <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
           {role.title}
         </h3>
-        <p className="shrink-0 text-[13px] text-neutral-500 tabular-nums">
+        <p className="shrink-0 text-[13px] text-ink-5 tabular-nums">
           {formatDateRange(role.periodStart, role.periodEnd, locale)}
-          <span className="mx-1.5 text-neutral-700">·</span>
+          <span className="mx-1.5 text-ink-7">·</span>
           {formatDuration(monthsBetween(role.periodStart, role.periodEnd), locale)}
         </p>
       </div>
 
       {role.description && (
-        <p className="mt-2.5 max-w-[620px] text-[14.5px] leading-[1.7] text-neutral-400">
+        <p className="mt-2.5 max-w-[620px] text-[14.5px] leading-[1.7] text-ink-4">
           {role.description}
         </p>
       )}
 
       {current && (
-        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-0.5 text-[11.5px] font-medium text-neutral-300">
-          <span className="size-1.5 rounded-full bg-emerald-400" />
+        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line/10 px-2.5 py-0.5 text-[11.5px] font-medium text-ink-3">
+          <span className="size-1.5 rounded-full bg-live" />
           {locale === "ko" ? "현재 진행 중" : "Currently here"}
         </span>
       )}
@@ -120,15 +120,15 @@ function CompanyBlock({ group, index, locale }) {
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "-60px" }}
-      className="grid gap-5 border-t border-white/[0.07] py-9 first:border-t-0 md:grid-cols-[220px_1fr] md:gap-10"
+      className="grid gap-5 border-t border-line/[0.07] py-9 first:border-t-0 md:grid-cols-[220px_1fr] md:gap-10"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-[15px] font-semibold text-white">{group.company}</p>
-        <p className="text-[13px] text-neutral-500">
+        <p className="text-[15px] font-semibold text-ink">{group.company}</p>
+        <p className="text-[13px] text-ink-5">
           {group.start.getFullYear()} – {group.current ? (locale === "ko" ? "현재" : "now") : group.end.getFullYear()}
           {group.roles.length > 1 && (
             <>
-              <span className="mx-1.5 text-neutral-700">·</span>
+              <span className="mx-1.5 text-ink-7">·</span>
               {total}
             </>
           )}
@@ -157,7 +157,7 @@ export function ExperienceComponent() {
   return (
     <section id="experience" className="relative pt-24 md:pt-32">
       <motion.div
-        className="flex items-end justify-between gap-4 border-b border-[#1c1c1c] pb-3"
+        className="flex items-end justify-between gap-4 border-b border-edge pb-3"
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
