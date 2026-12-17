@@ -296,8 +296,6 @@ export default function UserComponent() {
               </ContactButton>
             </div>
 
-            <span aria-hidden="true" className="hidden h-4 w-px bg-line/10 md:block" />
-
             <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {links.map((link) => (
                 <li key={link._id}>

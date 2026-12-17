@@ -101,8 +101,8 @@ function Role({ role, locale, showLine }) {
       )}
 
       {current && (
-        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line/10 px-2.5 py-0.5 text-[11.5px] font-medium text-ink-3">
-          <span className="size-1.5 rounded-full bg-live" />
+        <span className="mt-3 inline-flex h-6 items-center gap-1.5 rounded-full border border-line/10 px-2.5 text-[11.5px] leading-none font-medium text-ink-3">
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-live" />
           {locale === "ko" ? "현재 진행 중" : "Currently here"}
         </span>
       )}

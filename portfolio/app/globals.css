@@ -76,6 +76,87 @@
   --foreground: #6e6e73;
 }
 
+html[data-theme-transitioning],
+html[data-theme-transitioning] *,
+html[data-theme-transitioning] *::before,
+html[data-theme-transitioning] *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="to-light"]::view-transition-old(root),
+html[data-theme-transition="to-dark"]::view-transition-new(root) {
+  z-index: 0;
+}
+
+html[data-theme-transition="to-light"]::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-reveal-light var(--theme-transition-duration)
+    var(--theme-transition-easing) both;
+}
+
+html[data-theme-transition="to-dark"]::view-transition-old(root) {
+  z-index: 1;
+  animation: theme-reveal-dark var(--theme-transition-duration)
+    var(--theme-transition-easing) both;
+}
+
+::view-transition-group(theme-toggle) {
+  z-index: 2;
+}
+
+::view-transition-image-pair(theme-toggle) {
+  animation: theme-toggle-motion var(--theme-transition-duration)
+    var(--theme-transition-easing) both;
+}
+
+@keyframes theme-reveal-light {
+  from {
+    clip-path: circle(0px at var(--theme-transition-x) var(--theme-transition-y));
+  }
+  to {
+    clip-path: circle(
+      var(--theme-transition-radius) at
+        var(--theme-transition-x) var(--theme-transition-y)
+    );
+  }
+}
+
+@keyframes theme-reveal-dark {
+  from {
+    clip-path: circle(
+      var(--theme-transition-radius) at
+        var(--theme-transition-x) var(--theme-transition-y)
+    );
+  }
+  to {
+    clip-path: circle(0px at var(--theme-transition-x) var(--theme-transition-y));
+  }
+}
+
+@keyframes theme-toggle-motion {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.88) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(theme-toggle),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
