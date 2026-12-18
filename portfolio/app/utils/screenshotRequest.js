@@ -2,7 +2,7 @@
 // admin "Generate cover" studio. Pure helpers, no network, so they can be
 // unit tested.
 
-export const SCREENSHOT_DEVICES = {
+const SCREENSHOT_DEVICES = {
   // 1440×900 at 2× → 2880×1800, the same shape as the 16:10 browser frame.
   desktop: { width: 1440, height: 900, deviceScaleFactor: 2, isMobile: false },
   // iPhone-sized viewport at 3× → 1170×2532.

@@ -18,7 +18,7 @@ function cleanInteger(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
-export function buildWorkRecord(body) {
+export function buildWorkRecord(body = {}) {
   return {
     work_category: normalizeWorkCategory(body.workCategory),
     used_tech: cleanText(body.usedTech),
@@ -36,10 +36,11 @@ export function buildWorkRecord(body) {
 
 // Korean falls back to English for any field left empty.
 export function buildTranslationRows(workId, translations = {}) {
-  const fallback = translations.en || {};
+  const source = translations || {};
+  const fallback = source.en || {};
 
   return ['en', 'ko'].map((locale) => {
-    const item = translations[locale] || fallback;
+    const item = source[locale] || fallback;
     const sections = cleanSections(item.sections);
 
     return {

@@ -24,6 +24,15 @@ import {
   TrashIcon,
 } from './AdminActionIcons';
 import AdminDataLoader from './AdminDataLoader';
+import AdminDragHandle from './AdminDragHandle';
+import AdminFieldRow from './AdminFieldRow';
+import useSortableList from './useSortableList';
+import {
+  nextSortOrder,
+  reorderByKey,
+  reorderByOffset,
+  withSortOrder,
+} from '@/app/utils/sortableOrder';
 
 // three.js is only downloaded when the studio is opened.
 const ShowcaseStudio = dynamic(() => import('./showcase/ShowcaseStudio'), {
@@ -38,14 +47,11 @@ import {
   adminAlert,
   adminButton,
   adminCheckbox,
-  adminHint,
   adminIconButton,
   adminInput,
-  adminLabel,
   adminPanel,
   adminPanelFooter,
   adminPanelHeader,
-  adminRow,
   adminTextarea,
 } from './adminStyles';
 
@@ -68,7 +74,6 @@ const emptyWork = {
   projectPreview: '',
   githubUrl: '',
   repoPrivate: false,
-  sortOrder: 0,
   isPublished: true,
 };
 
@@ -111,26 +116,11 @@ function workToForm(work) {
     projectPreview: work.projectPreview || '',
     githubUrl: work.githubUrl || '',
     repoPrivate: Boolean(work.repoPrivate),
-    sortOrder: work.sortOrder || 0,
     isPublished: Boolean(work.isPublished),
   };
 }
 
-function FieldRow({ children, hint, label }) {
-  return (
-    <div className={adminRow}>
-      <div>
-        <p className={adminLabel}>{label}</p>
-      </div>
-      <div>
-        {children}
-        {hint && <p className={adminHint}>{hint}</p>}
-      </div>
-    </div>
-  );
-}
-
-function formToPayload(form) {
+function formToPayload(form, sortOrder) {
   return {
     id: form.id || undefined,
     workCategory: normalizeWorkCategory(form.workCategory),
@@ -142,7 +132,7 @@ function formToPayload(form) {
     projectPreview: form.projectPreview,
     githubUrl: form.githubUrl,
     repoPrivate: form.repoPrivate,
-    sortOrder: Number(form.sortOrder),
+    sortOrder,
     isPublished: form.isPublished,
     translations: {
       en: {
@@ -161,6 +151,24 @@ function formToPayload(form) {
   };
 }
 
+function workToOrderPayload(work) {
+  return {
+    id: work.id,
+    workCategory: work.workCategory,
+    usedTech: work.usedTech,
+    stack: work.stack,
+    year: work.year,
+    status: work.status,
+    projectImage: work.projectImage,
+    projectPreview: work.projectPreview,
+    githubUrl: work.githubUrl,
+    repoPrivate: Boolean(work.repoPrivate),
+    sortOrder: work.sortOrder,
+    isPublished: Boolean(work.isPublished),
+    translations: work.translations,
+  };
+}
+
 export default function AdminWorksManager() {
   const [works, setWorks] = useState([]);
   const [form, setForm] = useState(emptyWork);
@@ -171,6 +179,10 @@ export default function AdminWorksManager() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [orderMessage, setOrderMessage] = useState('');
+  const [orderError, setOrderError] = useState('');
 
   const updateForm = (field, value) => {
     setForm((current) => ({
@@ -186,6 +198,7 @@ export default function AdminWorksManager() {
     try {
       const payload = await adminFetch('/api/admin/works');
       setWorks(payload.works || []);
+      setOrderDirty(false);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -196,6 +209,68 @@ export default function AdminWorksManager() {
   useEffect(() => {
     loadWorks();
   }, []);
+
+  const moveWork = (fromKey, targetKey) => {
+    setWorks((rows) => {
+      const next = reorderByKey(rows, fromKey, targetKey);
+      return next === rows ? rows : next;
+    });
+    setOrderDirty(true);
+    setOrderMessage('');
+    setOrderError('');
+  };
+
+  const handleWorkDragKeyDown = (event, workId) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+    event.preventDefault();
+    const offset = event.key === 'ArrowUp' ? -1 : 1;
+    const next = reorderByOffset(works, workId, offset);
+
+    if (next === works) return;
+
+    setWorks(next);
+    setOrderDirty(true);
+    setOrderMessage('');
+    setOrderError('');
+  };
+
+  const { listRef: worksListRef, draggingKey, startDrag } = useSortableList(moveWork);
+
+  const persistOrder = async () => {
+    const ordered = withSortOrder(works);
+
+    await Promise.all(
+      ordered.map((work) =>
+        adminFetch(`/api/admin/works/${encodeURIComponent(work.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(workToOrderPayload(work)),
+        })
+      )
+    );
+
+    setWorks(ordered);
+    setOrderDirty(false);
+    return ordered;
+  };
+
+  const saveOrder = async () => {
+    if (!orderDirty || savingOrder) return;
+
+    setSavingOrder(true);
+    setOrderError('');
+    setOrderMessage('');
+
+    try {
+      await persistOrder();
+      setOrderMessage('Order saved.');
+    } catch (saveError) {
+      setOrderError(saveError.message);
+      await loadWorks();
+    } finally {
+      setSavingOrder(false);
+    }
+  };
 
   if (loading && works.length === 0) {
     return <AdminDataLoader label="Loading works..." />;
@@ -259,17 +334,25 @@ export default function AdminWorksManager() {
     setError('');
 
     try {
+      const orderedWorks = orderDirty ? await persistOrder() : works;
+
       const path = editingId
         ? `/api/admin/works/${encodeURIComponent(editingId)}`
         : '/api/admin/works';
       const method = editingId ? 'PATCH' : 'POST';
+      const existing = editingId
+        ? orderedWorks.find((work) => work.id === editingId)
+        : null;
+      const sortOrder = existing?.sortOrder ?? nextSortOrder(orderedWorks);
 
       await adminFetch(path, {
         method,
-        body: JSON.stringify(formToPayload(form)),
+        body: JSON.stringify(formToPayload(form, sortOrder)),
       });
 
       setMessage(editingId ? 'Work updated.' : 'Work created.');
+      setOrderMessage('');
+      setOrderError('');
       resetForm();
       await loadWorks();
     } catch (saveError) {
@@ -288,11 +371,17 @@ export default function AdminWorksManager() {
     setMessage('');
 
     try {
+      if (orderDirty) {
+        await persistOrder();
+      }
+
       await adminFetch(`/api/admin/works/${encodeURIComponent(work.id)}`, {
         method: 'DELETE',
       });
 
       setMessage('Work deleted.');
+      setOrderMessage('');
+      setOrderError('');
       if (editingId === work.id) resetForm();
       await loadWorks();
     } catch (deleteError) {
@@ -322,7 +411,7 @@ export default function AdminWorksManager() {
           </div>
         </div>
 
-        <FieldRow label="Project name">
+        <AdminFieldRow label="Project name">
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               className={adminInput}
@@ -338,9 +427,9 @@ export default function AdminWorksManager() {
               placeholder="Korean"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Description">
+        <AdminFieldRow label="Description">
           <div className="grid gap-3 sm:grid-cols-2">
             <textarea
               className={adminTextarea}
@@ -355,9 +444,9 @@ export default function AdminWorksManager() {
               placeholder="Korean description"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Role" hint="Shown in the project details, e.g. “Solo · full stack”.">
+        <AdminFieldRow label="Role" hint="Shown in the project details, e.g. “Solo · full stack”.">
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               className={adminInput}
@@ -372,9 +461,9 @@ export default function AdminWorksManager() {
               placeholder="Korean"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Sections"
           hint="Separate sections with a blank line. First line is the heading, the rest is the text."
         >
@@ -392,9 +481,9 @@ export default function AdminWorksManager() {
               placeholder="Korean (optional)"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Year & status">
+        <AdminFieldRow label="Year & status">
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               className={adminInput}
@@ -418,9 +507,9 @@ export default function AdminWorksManager() {
               ))}
             </select>
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Work type"
           hint="This controls where the post appears in the public Work section."
         >
@@ -450,9 +539,9 @@ export default function AdminWorksManager() {
               );
             })}
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Tech stack"
           hint="Separate each technology with a comma and a space. Most important first: the card shows only the first 3."
         >
@@ -462,9 +551,9 @@ export default function AdminWorksManager() {
             onChange={(event) => updateForm('usedTech', event.target.value)}
             placeholder="React, Next.js, Database"
           />
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Grouped stack"
           hint="Project details only. One group per line: “Frontend: Next.js, Tailwind CSS”. Leave empty to show the tech stack above as one row."
         >
@@ -474,9 +563,9 @@ export default function AdminWorksManager() {
             onChange={(event) => updateForm('stackText', event.target.value)}
             placeholder={'Frontend: Next.js, Tailwind CSS\nBackend: Node.js, Supabase\nIntegrations: Buy Me a Coffee'}
           />
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Preview URL"
           hint="Live site, or the Behance page for design projects. “Generate cover” takes its screenshots from here."
         >
@@ -486,9 +575,9 @@ export default function AdminWorksManager() {
             onChange={(event) => updateForm('projectPreview', event.target.value)}
             placeholder="https://"
           />
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Image"
           hint="Upload an image, generate a 3D cover from your screenshots, or keep using a public filename/URL."
         >
@@ -550,10 +639,10 @@ export default function AdminWorksManager() {
               </div>
             )}
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
 
-        <FieldRow
+        <AdminFieldRow
           label="Source link"
           hint={
             form.githubUrl.trim()
@@ -580,18 +669,9 @@ export default function AdminWorksManager() {
               Private
             </label>
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Sort order">
-          <input
-            className={adminInput}
-            type="number"
-            value={form.sortOrder}
-            onChange={(event) => updateForm('sortOrder', event.target.value)}
-          />
-        </FieldRow>
-
-        <FieldRow
+        <AdminFieldRow
           label="Visibility"
           hint="Published projects appear on the public site."
         >
@@ -604,7 +684,7 @@ export default function AdminWorksManager() {
             />
             Published
           </label>
-        </FieldRow>
+        </AdminFieldRow>
 
         {(error || message) && (
           <div className="space-y-2 border-b border-white/[0.06] px-3.5 py-3.5 sm:px-5 sm:py-4">
@@ -637,9 +717,15 @@ export default function AdminWorksManager() {
         <div className={adminPanelHeader}>
           <h2 className="text-lg font-bold text-white">Works</h2>
           <p className="mt-1 text-sm font-semibold text-neutral-500">
-            Edit or remove existing portfolio projects.
+            Edit, remove, or drag to reorder projects.
           </p>
         </div>
+        {(orderError || orderMessage) && (
+          <div className="space-y-2 border-b border-white/[0.06] px-3.5 py-3.5 sm:px-5 sm:py-4">
+            {orderError && <p className={adminAlert.error}>{orderError}</p>}
+            {orderMessage && <p className={adminAlert.success}>{orderMessage}</p>}
+          </div>
+        )}
         {loading ? (
           <p className="px-4 py-5 text-sm font-semibold text-neutral-400 sm:px-5">
             Loading works...
@@ -649,60 +735,91 @@ export default function AdminWorksManager() {
             No works have been created yet.
           </p>
         ) : (
-          <div>
-            {works.map((work) => (
-              <article
-                key={work.id}
-                className="border-b border-white/[0.06] px-3.5 py-3.5 transition-colors duration-150 last:border-b-0 hover:bg-white/[0.026] sm:px-5 sm:py-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    {work.projectImage && (
-                      <img
-                        className="h-16 w-24 shrink-0 rounded-md border border-white/[0.10] bg-black/35 object-cover p-0.5"
-                        src={getImagePreviewSource(work.projectImage)}
-                        alt=""
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-white">
-                        {work.translations?.en?.projectName || work.id}
-                      </h3>
-                      <p className="mt-1 text-sm text-neutral-400">
-                        {work.usedTech || 'No tech stack'}
-                      </p>
-                      <p className="mt-1 text-xs text-neutral-500">
-                        {getWorkCategoryLabel(work.workCategory)} /{' '}
-                        {work.isPublished ? 'Published' : 'Draft'} / order{' '}
-                        {work.sortOrder}
-                      </p>
-                    </div>
-                  </div>
+          <>
+            <div ref={worksListRef}>
+              {works.map((work) => {
+                const isDragging = draggingKey === work.id;
 
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(work)}
-                      className={adminIconButton.secondary}
-                      aria-label="Edit work"
-                      title="Edit work"
-                    >
-                      <EditIcon />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(work)}
-                      className={adminIconButton.danger}
-                      aria-label="Delete work"
-                      title="Delete work"
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                return (
+                  <article
+                    key={work.id}
+                    data-sortable-key={work.id}
+                    className={`border-b border-white/[0.06] px-3.5 py-3.5 transition-colors duration-150 last:border-b-0 sm:px-5 sm:py-4 ${
+                      isDragging ? 'bg-white/[0.035]' : 'hover:bg-white/[0.026]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+                        <AdminDragHandle
+                          label={`Reorder ${work.translations?.en?.projectName || work.id}. Drag, or press the up and down arrow keys.`}
+                          onPointerDown={(event) => startDrag(event, work.id)}
+                          onKeyDown={(event) =>
+                            handleWorkDragKeyDown(event, work.id)
+                          }
+                        />
+                        {work.projectImage && (
+                          <img
+                            className="h-16 w-24 shrink-0 rounded-md border border-white/[0.10] bg-black/35 object-cover p-0.5"
+                            src={getImagePreviewSource(work.projectImage)}
+                            alt=""
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-white">
+                            {work.translations?.en?.projectName || work.id}
+                          </h3>
+                          <p className="mt-1 text-sm text-neutral-400">
+                            {work.usedTech || 'No tech stack'}
+                          </p>
+                          <p className="mt-1 text-xs text-neutral-500">
+                            {getWorkCategoryLabel(work.workCategory)} /{' '}
+                            {work.isPublished ? 'Published' : 'Draft'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(work)}
+                          className={adminIconButton.secondary}
+                          aria-label="Edit work"
+                          title="Edit work"
+                        >
+                          <EditIcon />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(work)}
+                          className={adminIconButton.danger}
+                          aria-label="Delete work"
+                          title="Delete work"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className={adminPanelFooter}>
+              <span className="mr-auto text-xs font-semibold leading-5 text-neutral-500">
+                {orderDirty
+                  ? 'Unsaved order changes.'
+                  : 'Drag a handle to reorder.'}
+              </span>
+              <button
+                type="button"
+                onClick={saveOrder}
+                disabled={!orderDirty || savingOrder}
+                className={`${adminButton.primary} gap-2`}
+              >
+                <SaveIcon />
+                <span>{savingOrder ? 'Saving order...' : 'Save order'}</span>
+              </button>
+            </div>
+          </>
         )}
       </section>
 

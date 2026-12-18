@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, jsonError } from '@/app/utils/adminAuth';
 import { buildTranslationRows, buildWorkRecord } from '@/app/utils/workPayload';
+import { readJsonObject } from '@/app/utils/requestBody';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,13 @@ export async function PATCH(request, { params }) {
     return auth.error;
   }
 
+  const { body, error: bodyError } = await readJsonObject(request);
+
+  if (bodyError) {
+    return jsonError(bodyError, 400);
+  }
+
   const { id } = await params;
-  const body = await request.json();
   const translations = buildTranslationRows(id, body.translations);
 
   if (!translations[0].project_name) {

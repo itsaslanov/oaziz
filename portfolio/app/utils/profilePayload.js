@@ -10,7 +10,7 @@ export function isValidEmail(value) {
   return EMAIL_PATTERN.test(cleanText(value));
 }
 
-export function isValidHttpUrl(value) {
+function isValidHttpUrl(value) {
   try {
     const url = new URL(cleanText(value));
     return url.protocol === 'http:' || url.protocol === 'https:';

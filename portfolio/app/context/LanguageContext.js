@@ -12,7 +12,7 @@ const SUPPORTED_LOCALES = ['ko', 'en'];
 
 // How long the page fades out before the language actually changes.
 // Keep in sync with `.lang-swap[data-lang-state="out"]` in globals.css.
-export const LANGUAGE_FADE_OUT_MS = 200;
+const LANGUAGE_FADE_OUT_MS = 200;
 
 export function LanguageProvider({ children }) {
   const [locale, setLocale] = useState(null);

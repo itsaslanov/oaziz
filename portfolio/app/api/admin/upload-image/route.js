@@ -48,7 +48,14 @@ export async function POST(request) {
     return auth.error;
   }
 
-  const formData = await request.formData();
+  let formData;
+
+  try {
+    formData = await request.formData();
+  } catch {
+    return jsonError('Invalid upload request.', 400);
+  }
+
   const file = formData.get('file');
 
   if (!file || typeof file.arrayBuffer !== 'function') {

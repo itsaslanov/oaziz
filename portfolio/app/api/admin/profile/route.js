@@ -9,6 +9,7 @@ import {
 import {
   fetchAdminSiteProfile,
 } from '@/app/utils/portfolioSupabase';
+import { readJsonObject } from '@/app/utils/requestBody';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,16 +49,10 @@ export async function PUT(request) {
   }
 
   try {
-    let body;
+    const { body, error: bodyError } = await readJsonObject(request);
 
-    try {
-      body = await request.json();
-    } catch {
-      return jsonError('Invalid JSON body.', 400);
-    }
-
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return jsonError('Invalid request body.', 400);
+    if (bodyError) {
+      return jsonError(bodyError, 400);
     }
 
     const contactEmail = cleanText(body.contactEmail);

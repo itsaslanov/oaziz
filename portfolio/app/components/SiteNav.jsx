@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
+import { useIntroReady } from "@/app/hooks/useIntroReady";
 import LanguageToggle from "@/app/components/LanguageToggle";
 import ThemeToggle from "@/app/components/ThemeToggle";
 
@@ -13,22 +14,6 @@ const SECTIONS = [
   { id: "experience", index: "01", en: "Experience", ko: "경력" },
   { id: "work", index: "02", en: "Work", ko: "프로젝트" },
 ];
-
-function useIntroReady() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const root = document.documentElement;
-    const check = () => {
-      const s = root.dataset.intro;
-      setReady(!s || s === "leaving" || s === "done" || s === "skip");
-    };
-    check();
-    const mo = new MutationObserver(check);
-    mo.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
-    return () => mo.disconnect();
-  }, []);
-  return ready;
-}
 
 /* Which item (company / project) of the active section you're on. */
 function useSectionItems(activeId) {

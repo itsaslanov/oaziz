@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, jsonError } from '@/app/utils/adminAuth';
 import { fetchAdminWorks } from '@/app/utils/portfolioSupabase';
 import { buildTranslationRows, buildWorkRecord } from '@/app/utils/workPayload';
+import { readJsonObject } from '@/app/utils/requestBody';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,12 @@ export async function POST(request) {
     return auth.error;
   }
 
-  const body = await request.json();
+  const { body, error: bodyError } = await readJsonObject(request);
+
+  if (bodyError) {
+    return jsonError(bodyError, 400);
+  }
+
   const id = body.id || crypto.randomUUID();
   const translations = buildTranslationRows(id, body.translations);
 

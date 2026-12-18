@@ -36,7 +36,6 @@
   --dock-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
   --background: #000000;
   --foreground: #6F7078;
-  --techColor: #2F44CE;
 }
 
 [data-theme="light"] {
@@ -74,87 +73,6 @@
   --dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
   --background: #f5f5f7;
   --foreground: #6e6e73;
-}
-
-html[data-theme-transitioning],
-html[data-theme-transitioning] *,
-html[data-theme-transitioning] *::before,
-html[data-theme-transitioning] *::after {
-  transition: none !important;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-html[data-theme-transition="to-light"]::view-transition-old(root),
-html[data-theme-transition="to-dark"]::view-transition-new(root) {
-  z-index: 0;
-}
-
-html[data-theme-transition="to-light"]::view-transition-new(root) {
-  z-index: 1;
-  animation: theme-reveal-light var(--theme-transition-duration)
-    var(--theme-transition-easing) both;
-}
-
-html[data-theme-transition="to-dark"]::view-transition-old(root) {
-  z-index: 1;
-  animation: theme-reveal-dark var(--theme-transition-duration)
-    var(--theme-transition-easing) both;
-}
-
-::view-transition-group(theme-toggle) {
-  z-index: 2;
-}
-
-::view-transition-image-pair(theme-toggle) {
-  animation: theme-toggle-motion var(--theme-transition-duration)
-    var(--theme-transition-easing) both;
-}
-
-@keyframes theme-reveal-light {
-  from {
-    clip-path: circle(0px at var(--theme-transition-x) var(--theme-transition-y));
-  }
-  to {
-    clip-path: circle(
-      var(--theme-transition-radius) at
-        var(--theme-transition-x) var(--theme-transition-y)
-    );
-  }
-}
-
-@keyframes theme-reveal-dark {
-  from {
-    clip-path: circle(
-      var(--theme-transition-radius) at
-        var(--theme-transition-x) var(--theme-transition-y)
-    );
-  }
-  to {
-    clip-path: circle(0px at var(--theme-transition-x) var(--theme-transition-y));
-  }
-}
-
-@keyframes theme-toggle-motion {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    transform: scale(0.88) rotate(-8deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(theme-toggle),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none !important;
-  }
 }
 
 @theme inline {
@@ -204,7 +122,7 @@ html[data-theme-transition="to-dark"]::view-transition-old(root) {
 }
 
 /* Section headings with a small index (SectionHeading.jsx):
-   Featured project, Experience, Work. */
+   Experience, Work. */
 @utility type-section-label {
   font-size: 20px;
   font-weight: 500;
@@ -219,28 +137,6 @@ html[data-theme-transition="to-dark"]::view-transition-old(root) {
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--ink-6);
-  font-variant-numeric: tabular-nums;
-}
-
-@utility type-item-title {
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-@utility type-body {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink-4);
-}
-
-@utility type-meta {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -297,25 +193,6 @@ html[data-intro-mode="switch"][data-intro="active"] .intro-loader {
 html[data-intro="active"]:not([data-intro-mode="switch"]),
 html[data-intro="leaving"]:not([data-intro-mode="switch"]) {
   overflow: hidden;
-}
-
-.intro-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: #7c86ff;
-  animation: intro-pulse 1.4s ease-in-out infinite alternate;
-}
-
-@keyframes intro-pulse {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .intro-count {
@@ -377,10 +254,6 @@ html[data-intro="leaving"]:not([data-intro-mode="switch"]) .intro-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-dot {
-    animation: none;
-  }
-
   html[data-intro="leaving"] .intro-loader {
     transition-duration: 150ms;
   }
@@ -454,10 +327,6 @@ body {
   }
 }
 
-.featured-img {
-  object-fit: contain !important;   /* show the whole image, don't crop */
-  background: var(--surface-2);   /* fills the empty space above and below */
-}
 /* ---- Final polish ------------------------------------------------------ */
 
 /* Anchor links glide, and land below the fixed nav. */

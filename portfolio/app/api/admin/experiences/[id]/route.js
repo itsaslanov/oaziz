@@ -1,34 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, jsonError } from '@/app/utils/adminAuth';
+import {
+  buildExperienceRecord,
+  buildExperienceTranslationRows,
+} from '@/app/utils/experiencePayload';
+import { readJsonObject } from '@/app/utils/requestBody';
 
 export const dynamic = 'force-dynamic';
-
-function cleanText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function cleanDate(value) {
-  return cleanText(value) || null;
-}
-
-function cleanInteger(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
-}
-
-function buildTranslationRows(experienceId, translations = {}) {
-  return ['en', 'ko'].map((locale) => {
-    const fallback = translations.en || {};
-    const item = translations[locale] || fallback;
-
-    return {
-      experience_id: experienceId,
-      locale,
-      title: cleanText(item.title || fallback.title),
-      description: cleanText(item.description || fallback.description),
-    };
-  });
-}
 
 export async function PATCH(request, { params }) {
   const auth = await requireAdmin(request);
@@ -37,27 +15,28 @@ export async function PATCH(request, { params }) {
     return auth.error;
   }
 
+  const { body, error: bodyError } = await readJsonObject(request);
+
+  if (bodyError) {
+    return jsonError(bodyError, 400);
+  }
+
   const { id } = await params;
-  const body = await request.json();
-  const translations = buildTranslationRows(id, body.translations);
+  const translations = buildExperienceTranslationRows(id, body.translations);
 
   if (!translations[0].title) {
     return jsonError('English title is required.', 422);
   }
 
-  if (!cleanText(body.company) || !cleanDate(body.periodStart)) {
+  const record = buildExperienceRecord(body);
+
+  if (!record.company || !record.period_start) {
     return jsonError('Company and start date are required.', 422);
   }
 
   const { error: experienceError } = await auth.supabase
     .from('experiences')
-    .update({
-      company: cleanText(body.company),
-      period_start: cleanDate(body.periodStart),
-      period_end: cleanDate(body.periodEnd),
-      sort_order: cleanInteger(body.sortOrder),
-      is_published: Boolean(body.isPublished),
-    })
+    .update(record)
     .eq('id', id);
 
   if (experienceError) {

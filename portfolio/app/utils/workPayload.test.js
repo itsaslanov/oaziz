@@ -54,4 +54,11 @@ describe('buildTranslationRows', () => {
     expect(ko.description).toBe('Voice rooms');
     expect(ko.sections).toEqual([{ title: 'Result', body: 'Live' }]);
   });
+
+  it('falls back safely when translations are null', () => {
+    expect(buildTranslationRows('w2', null)).toEqual([
+      { work_id: 'w2', locale: 'en', project_name: '', description: '', role: '', sections: [] },
+      { work_id: 'w2', locale: 'ko', project_name: '', description: '', role: '', sections: [] },
+    ]);
+  });
 });

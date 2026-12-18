@@ -122,13 +122,14 @@ export async function fetchPublicPortfolioData(supabase, locale) {
       )
     : null;
 
-  const workRows = worksResult.data?.length ? worksResult.data : [];
+  const workRows = worksResult.data || [];
+  const workTranslations = workTranslationsResult.data || [];
   // Slugs come from the English title, so a project has the same URL in
   // both languages. English rows are always fetched (see requestedLocales).
   const workSlugs = assignWorkSlugs(
     workRows.map((item) => ({
       storedSlug: item.slug,
-      englishName: (workTranslationsResult.data || []).find(
+      englishName: workTranslations.find(
         (text) => text.work_id === item.id && text.locale === 'en'
       )?.project_name,
       fallbackId: item.id,
@@ -137,7 +138,7 @@ export async function fetchPublicPortfolioData(supabase, locale) {
 
   const work = workRows.map((item, index) => {
     const text = preferredTranslation(
-      workTranslationsResult.data || [],
+      workTranslations,
       'work_id',
       item.id,
       safeLocale
@@ -162,12 +163,11 @@ export async function fetchPublicPortfolioData(supabase, locale) {
     };
   });
 
-  const experience = (experiencesResult.data?.length
-    ? experiencesResult.data
-    : []
-  ).map((item) => {
+  const experienceRows = experiencesResult.data || [];
+  const experienceTranslations = experienceTranslationsResult.data || [];
+  const experience = experienceRows.map((item) => {
     const text = preferredTranslation(
-      experienceTranslationsResult.data || [],
+      experienceTranslations,
       'experience_id',
       item.id,
       safeLocale
@@ -183,23 +183,23 @@ export async function fetchPublicPortfolioData(supabase, locale) {
     };
   });
 
-  const social = (socialsResult.data?.length ? socialsResult.data : []).map(
-    (item) => {
-      const text = preferredTranslation(
-        socialTranslationsResult.data || [],
-        'social_id',
-        item.id,
-        safeLocale
-      );
+  const socialRows = socialsResult.data || [];
+  const socialTranslations = socialTranslationsResult.data || [];
+  const social = socialRows.map((item) => {
+    const text = preferredTranslation(
+      socialTranslations,
+      'social_id',
+      item.id,
+      safeLocale
+    );
 
-      return {
-        _id: item.id,
-        link: item.link || '',
-        name: text?.name || '',
-        sortOrder: item.sort_order ?? 0,
-      };
-    }
-  );
+    return {
+      _id: item.id,
+      link: item.link || '',
+      name: text?.name || '',
+      sortOrder: item.sort_order ?? 0,
+    };
+  });
 
   return {
     user:

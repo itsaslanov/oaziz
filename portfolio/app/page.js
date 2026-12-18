@@ -21,7 +21,6 @@ export default function HomePage() {
         transition={{ duration: 0.5 }}
       >
         <UserComponent />
-        {/* <GithubContributions /> turned off my github contributions as privacy preference */}
         <ExperienceComponent />
         <WorkComponent />
         <Footer />

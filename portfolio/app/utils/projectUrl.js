@@ -5,8 +5,8 @@ import { PROJECT_QUERY_PARAM } from "./workSlug";
 
 // The open project modal lives in the URL (?project=<slug>), so it can be
 // shared, and Back / Forward close and reopen it. The language is kept in
-// localStorage, so changing the URL never changes it. Used by the Work list
-// and the featured project card; WorkComponent renders the modal.
+// localStorage, so changing the URL never changes it. Used by the Work list;
+// WorkComponent renders the modal.
 const PROJECT_URL_CHANGE_EVENT = "project-url-change";
 // Marks history entries this page pushed, so closing can step back instead
 // of piling up entries.

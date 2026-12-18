@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-export const BASE_W = 1600;
-export const BASE_H = 1000;
+const BASE_W = 1600;
+const BASE_H = 1000;
 
 /* ---------------------------------------------------------------- looks */
 

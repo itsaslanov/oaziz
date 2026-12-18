@@ -24,7 +24,6 @@ import {
   openProjectInUrl,
   useProjectSlug,
 } from "@/app/utils/projectUrl";
-import { FEATURED_PROJECT_SLUG } from "@/app/utils/featuredProject";
 import { getSiteDomain } from "@/app/utils/linkKinds";
 import WorkDetails from "./WorkDetails";
 import SectionHeading from "./SectionHeading";
@@ -90,7 +89,7 @@ function matchesWorkFilter(card, filter) {
   return true;
 }
 
-export function parseTechList(usedTech) {
+function parseTechList(usedTech) {
   if (!usedTech) return [];
 
   // Drop duplicates (case-insensitive) so a tag typed twice shows once.
@@ -295,29 +294,25 @@ export default function WorkComponent() {
     ? work.find((card) => card.slug === selectedSlug) || null
     : null;
 
-  // Myspeak (the main project) is pinned to the top of the list.
-  const listedWork = [
-    ...work.filter((card) => card.slug === FEATURED_PROJECT_SLUG),
-    ...work.filter((card) => card.slug !== FEATURED_PROJECT_SLUG),
-  ];
+  // Keep the exact order saved from the admin panel.
   const filterCounts = {
-    all: listedWork.length,
-    design: listedWork.filter((card) => normalizeWorkCategory(card.workCategory) === "design").length,
-    development: listedWork.filter((card) => normalizeWorkCategory(card.workCategory) === "development").length,
+    all: work.length,
+    design: work.filter((card) => normalizeWorkCategory(card.workCategory) === "design").length,
+    development: work.filter((card) => normalizeWorkCategory(card.workCategory) === "development").length,
   };
   const [activeFilter, setActiveFilter] = useState("all");
   const panelId = useId();
-  const filteredWork = listedWork.filter((card) =>
+  const filteredWork = work.filter((card) =>
     matchesWorkFilter(card, activeFilter)
   );
 
   // "Next project" inside the details sheet: the following project in the
   // list, wrapping round to the first.
   const selectedIndex = selectedWork
-    ? listedWork.findIndex((card) => card._id === selectedWork._id)
+    ? work.findIndex((card) => card._id === selectedWork._id)
     : -1;
   const nextWork =
-    selectedIndex >= 0 ? listedWork[(selectedIndex + 1) % listedWork.length] : null;
+    selectedIndex >= 0 ? work[(selectedIndex + 1) % work.length] : null;
 
   // The "Read more" link that opened the modal gets focus back on close.
   const openDetails = (card, trigger) => {

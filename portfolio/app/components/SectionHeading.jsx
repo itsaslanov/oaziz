@@ -1,4 +1,4 @@
-// "01  Featured project": a quiet index number, then the section title.
+// "01  Experience": a quiet index number, then the section title.
 // The number is decorative, so screen readers only hear the title.
 export default function SectionHeading({ index, children }) {
   return (

@@ -10,18 +10,24 @@ import {
   TrashIcon,
 } from './AdminActionIcons';
 import AdminDataLoader from './AdminDataLoader';
+import AdminDragHandle from './AdminDragHandle';
+import AdminFieldRow from './AdminFieldRow';
+import useSortableList from './useSortableList';
+import {
+  nextSortOrder,
+  reorderByKey,
+  reorderByOffset,
+  withSortOrder,
+} from '@/app/utils/sortableOrder';
 import {
   adminAlert,
   adminButton,
   adminCheckbox,
-  adminHint,
   adminIconButton,
   adminInput,
-  adminLabel,
   adminPanel,
   adminPanelFooter,
   adminPanelHeader,
-  adminRow,
   adminTextarea,
 } from './adminStyles';
 
@@ -34,7 +40,6 @@ const emptyExperience = {
   company: '',
   periodStart: '',
   periodEnd: '',
-  sortOrder: 0,
   isPublished: true,
 };
 
@@ -48,32 +53,17 @@ function experienceToForm(experience) {
     company: experience.company || '',
     periodStart: experience.periodStart || '',
     periodEnd: experience.periodEnd || '',
-    sortOrder: experience.sortOrder || 0,
     isPublished: Boolean(experience.isPublished),
   };
 }
 
-function FieldRow({ children, hint, label }) {
-  return (
-    <div className={adminRow}>
-      <div>
-        <p className={adminLabel}>{label}</p>
-      </div>
-      <div>
-        {children}
-        {hint && <p className={adminHint}>{hint}</p>}
-      </div>
-    </div>
-  );
-}
-
-function formToPayload(form) {
+function formToPayload(form, sortOrder) {
   return {
     id: form.id || undefined,
     company: form.company,
     periodStart: form.periodStart,
     periodEnd: form.periodEnd || null,
-    sortOrder: Number(form.sortOrder),
+    sortOrder,
     isPublished: form.isPublished,
     translations: {
       en: {
@@ -88,6 +78,33 @@ function formToPayload(form) {
   };
 }
 
+function experienceToOrderPayload(experience) {
+  return {
+    id: experience.id,
+    company: experience.company,
+    periodStart: experience.periodStart,
+    periodEnd: experience.periodEnd || null,
+    sortOrder: experience.sortOrder,
+    isPublished: Boolean(experience.isPublished),
+    translations: {
+      en: {
+        title: experience.translations?.en?.title || '',
+        description: experience.translations?.en?.description || '',
+      },
+      ko: {
+        title:
+          experience.translations?.ko?.title ||
+          experience.translations?.en?.title ||
+          '',
+        description:
+          experience.translations?.ko?.description ||
+          experience.translations?.en?.description ||
+          '',
+      },
+    },
+  };
+}
+
 export default function AdminExperiencesManager() {
   const [experiences, setExperiences] = useState([]);
   const [form, setForm] = useState(emptyExperience);
@@ -96,6 +113,10 @@ export default function AdminExperiencesManager() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [orderMessage, setOrderMessage] = useState('');
+  const [orderError, setOrderError] = useState('');
 
   const updateForm = (field, value) => {
     setForm((current) => ({
@@ -111,6 +132,7 @@ export default function AdminExperiencesManager() {
     try {
       const payload = await adminFetch('/api/admin/experiences');
       setExperiences(payload.experiences || []);
+      setOrderDirty(false);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -121,6 +143,72 @@ export default function AdminExperiencesManager() {
   useEffect(() => {
     loadExperiences();
   }, []);
+
+  const moveExperience = (fromKey, targetKey) => {
+    setExperiences((rows) => {
+      const next = reorderByKey(rows, fromKey, targetKey);
+      return next === rows ? rows : next;
+    });
+    setOrderDirty(true);
+    setOrderMessage('');
+    setOrderError('');
+  };
+
+  const handleExperienceDragKeyDown = (event, experienceId) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+    event.preventDefault();
+    const offset = event.key === 'ArrowUp' ? -1 : 1;
+    const next = reorderByOffset(experiences, experienceId, offset);
+
+    if (next === experiences) return;
+
+    setExperiences(next);
+    setOrderDirty(true);
+    setOrderMessage('');
+    setOrderError('');
+  };
+
+  const {
+    listRef: experiencesListRef,
+    draggingKey,
+    startDrag,
+  } = useSortableList(moveExperience);
+
+  const persistOrder = async () => {
+    const ordered = withSortOrder(experiences);
+
+    await Promise.all(
+      ordered.map((experience) =>
+        adminFetch(`/api/admin/experiences/${encodeURIComponent(experience.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(experienceToOrderPayload(experience)),
+        })
+      )
+    );
+
+    setExperiences(ordered);
+    setOrderDirty(false);
+    return ordered;
+  };
+
+  const saveOrder = async () => {
+    if (!orderDirty || savingOrder) return;
+
+    setSavingOrder(true);
+    setOrderError('');
+    setOrderMessage('');
+
+    try {
+      await persistOrder();
+      setOrderMessage('Order saved.');
+    } catch (saveError) {
+      setOrderError(saveError.message);
+      await loadExperiences();
+    } finally {
+      setSavingOrder(false);
+    }
+  };
 
   if (loading && experiences.length === 0) {
     return <AdminDataLoader label="Loading experiences..." />;
@@ -145,17 +233,26 @@ export default function AdminExperiencesManager() {
     setError('');
 
     try {
+      const orderedExperiences = orderDirty ? await persistOrder() : experiences;
+
       const path = editingId
         ? `/api/admin/experiences/${encodeURIComponent(editingId)}`
         : '/api/admin/experiences';
       const method = editingId ? 'PATCH' : 'POST';
+      const existing = editingId
+        ? orderedExperiences.find((experience) => experience.id === editingId)
+        : null;
+      const sortOrder =
+        existing?.sortOrder ?? nextSortOrder(orderedExperiences);
 
       await adminFetch(path, {
         method,
-        body: JSON.stringify(formToPayload(form)),
+        body: JSON.stringify(formToPayload(form, sortOrder)),
       });
 
       setMessage(editingId ? 'Experience updated.' : 'Experience created.');
+      setOrderMessage('');
+      setOrderError('');
       resetForm();
       await loadExperiences();
     } catch (saveError) {
@@ -174,11 +271,17 @@ export default function AdminExperiencesManager() {
     setMessage('');
 
     try {
+      if (orderDirty) {
+        await persistOrder();
+      }
+
       await adminFetch(`/api/admin/experiences/${encodeURIComponent(experience.id)}`, {
         method: 'DELETE',
       });
 
       setMessage('Experience deleted.');
+      setOrderMessage('');
+      setOrderError('');
       if (editingId === experience.id) resetForm();
       await loadExperiences();
     } catch (deleteError) {
@@ -208,7 +311,7 @@ export default function AdminExperiencesManager() {
           </div>
         </div>
 
-        <FieldRow label="Title">
+        <AdminFieldRow label="Title">
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               className={adminInput}
@@ -224,9 +327,9 @@ export default function AdminExperiencesManager() {
               placeholder="Korean"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Description">
+        <AdminFieldRow label="Description">
           <div className="grid gap-3 sm:grid-cols-2">
             <textarea
               className={adminTextarea}
@@ -241,9 +344,9 @@ export default function AdminExperiencesManager() {
               placeholder="Korean description"
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Company">
+        <AdminFieldRow label="Company">
           <input
             className={adminInput}
             value={form.company}
@@ -251,9 +354,9 @@ export default function AdminExperiencesManager() {
             placeholder="Company name"
             required
           />
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow
+        <AdminFieldRow
           label="Period"
           hint="Leave end date empty for current or ongoing roles."
         >
@@ -272,18 +375,9 @@ export default function AdminExperiencesManager() {
               onChange={(event) => updateForm('periodEnd', event.target.value)}
             />
           </div>
-        </FieldRow>
+        </AdminFieldRow>
 
-        <FieldRow label="Sort order">
-          <input
-            className={adminInput}
-            type="number"
-            value={form.sortOrder}
-            onChange={(event) => updateForm('sortOrder', event.target.value)}
-          />
-        </FieldRow>
-
-        <FieldRow
+        <AdminFieldRow
           label="Visibility"
           hint="Published experiences appear on the public site."
         >
@@ -296,7 +390,7 @@ export default function AdminExperiencesManager() {
             />
             Published
           </label>
-        </FieldRow>
+        </AdminFieldRow>
 
         {(error || message) && (
           <div className="space-y-2 border-b border-white/[0.06] px-3.5 py-3.5 sm:px-5 sm:py-4">
@@ -331,9 +425,15 @@ export default function AdminExperiencesManager() {
         <div className={adminPanelHeader}>
           <h2 className="text-lg font-bold text-white">Experiences</h2>
           <p className="mt-1 text-sm font-semibold text-neutral-500">
-            Edit or remove timeline entries.
+            Edit, remove, or drag to reorder entries.
           </p>
         </div>
+        {(orderError || orderMessage) && (
+          <div className="space-y-2 border-b border-white/[0.06] px-3.5 py-3.5 sm:px-5 sm:py-4">
+            {orderError && <p className={adminAlert.error}>{orderError}</p>}
+            {orderMessage && <p className={adminAlert.success}>{orderMessage}</p>}
+          </div>
+        )}
         {loading ? (
           <p className="px-4 py-5 text-sm font-semibold text-neutral-400 sm:px-5">
             Loading experiences...
@@ -343,51 +443,87 @@ export default function AdminExperiencesManager() {
             No experiences have been created yet.
           </p>
         ) : (
-          <div>
-            {experiences.map((experience) => (
-              <article
-                key={experience.id}
-                className="border-b border-white/[0.06] px-3.5 py-3.5 transition-colors duration-150 last:border-b-0 hover:bg-white/[0.026] sm:px-5 sm:py-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-white">
-                      {experience.translations?.en?.title || experience.id}
-                    </h3>
-                    <p className="mt-1 text-sm text-neutral-400">
-                      {experience.company}
-                    </p>
-                    <p className="mt-1 text-xs text-neutral-500">
-                      {experience.periodStart} to {experience.periodEnd || 'present'} /{' '}
-                      {experience.isPublished ? 'Published' : 'Draft'} / order{' '}
-                      {experience.sortOrder}
-                    </p>
-                  </div>
+          <>
+            <div ref={experiencesListRef}>
+              {experiences.map((experience) => {
+                const isDragging = draggingKey === experience.id;
 
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(experience)}
-                      className={adminIconButton.secondary}
-                      aria-label="Edit experience"
-                      title="Edit experience"
-                    >
-                      <EditIcon />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(experience)}
-                      className={adminIconButton.danger}
-                      aria-label="Delete experience"
-                      title="Delete experience"
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                return (
+                  <article
+                    key={experience.id}
+                    data-sortable-key={experience.id}
+                    className={`border-b border-white/[0.06] px-3.5 py-3.5 transition-colors duration-150 last:border-b-0 sm:px-5 sm:py-4 ${
+                      isDragging ? 'bg-white/[0.035]' : 'hover:bg-white/[0.026]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+                        <AdminDragHandle
+                          label={`Reorder ${experience.translations?.en?.title || experience.id}. Drag, or press the up and down arrow keys.`}
+                          onPointerDown={(event) =>
+                            startDrag(event, experience.id)
+                          }
+                          onKeyDown={(event) =>
+                            handleExperienceDragKeyDown(event, experience.id)
+                          }
+                        />
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-white">
+                            {experience.translations?.en?.title || experience.id}
+                          </h3>
+                          <p className="mt-1 text-sm text-neutral-400">
+                            {experience.company}
+                          </p>
+                          <p className="mt-1 text-xs text-neutral-500">
+                            {experience.periodStart} to{' '}
+                            {experience.periodEnd || 'present'} /{' '}
+                            {experience.isPublished ? 'Published' : 'Draft'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(experience)}
+                          className={adminIconButton.secondary}
+                          aria-label="Edit experience"
+                          title="Edit experience"
+                        >
+                          <EditIcon />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(experience)}
+                          className={adminIconButton.danger}
+                          aria-label="Delete experience"
+                          title="Delete experience"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className={adminPanelFooter}>
+              <span className="mr-auto text-xs font-semibold leading-5 text-neutral-500">
+                {orderDirty
+                  ? 'Unsaved order changes.'
+                  : 'Drag a handle to reorder.'}
+              </span>
+              <button
+                type="button"
+                onClick={saveOrder}
+                disabled={!orderDirty || savingOrder}
+                className={`${adminButton.primary} gap-2`}
+              >
+                <SaveIcon />
+                <span>{savingOrder ? 'Saving order...' : 'Save order'}</span>
+              </button>
+            </div>
+          </>
         )}
       </section>
     </div>

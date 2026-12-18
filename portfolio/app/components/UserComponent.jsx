@@ -10,6 +10,7 @@ import {
 } from "framer-motion";
 import { useLanguage } from "@/app/context/LanguageContext";
 import { usePortfolioData } from "@/app/context/PortfolioDataContext";
+import { useIntroReady } from "@/app/hooks/useIntroReady";
 import { sortSocialLinks } from "@/app/utils/socialLinks";
 import ResumeButton from "./ResumeButton";
 
@@ -23,25 +24,6 @@ const BRAND_NAMES = { github: "GitHub", linkedin: "LinkedIn", instagram: "Instag
 const prettyName = (name = "") => BRAND_NAMES[name.trim().toLowerCase()] || name;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/* ------------------------------------------------------------------ */
-/* The intro loader marks <html data-intro>. The hero waits for it to  */
-/* leave so its entrance is the first thing a visitor actually sees.   */
-function useIntroReady() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const root = document.documentElement;
-    const check = () => {
-      const state = root.dataset.intro;
-      setReady(!state || state === "leaving" || state === "done" || state === "skip");
-    };
-    check();
-    const observer = new MutationObserver(check);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
-    return () => observer.disconnect();
-  }, []);
-  return ready;
-}
 
 /* The name, sized so it runs exactly edge to edge of the container,
    letters rising through a mask. */
@@ -296,7 +278,7 @@ export default function UserComponent() {
               </ContactButton>
             </div>
 
-            <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <ul className="flex w-full flex-wrap items-center gap-x-6 gap-y-2">
               {links.map((link) => (
                 <li key={link._id}>
                   <a

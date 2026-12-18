@@ -62,7 +62,6 @@ export default function RootLayout({ children }) {
         className={`${openSans.variable} ${inter.variable} antialiased`}
       >
         <IntroLoader />
-        <div className="site-grid-background" aria-hidden="true" />
         {/* intro-page: fades/slides in as the loading screen leaves (globals.css). */}
         <div className="intro-page relative z-10">
           <LoaderProvider>

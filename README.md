@@ -30,8 +30,7 @@ I designed it, built it and deployed it myself.
 - **Content managed from a database.** Projects, experience, profile text and social links all come from Supabase (Postgres), not from hard-coded files.
 - **Private admin dashboard.** Pages at `/admin` let me create, edit and delete projects, experience entries, profile text, resume PDF and social links, protected by Supabase Auth and an admin-only database check.
 - **Image uploads.** Project images go straight to Supabase Storage from the dashboard.
-- **Live GitHub activity.** A server route pulls my contribution graph from the GitHub API and shows it on the site.
-- **Detailed project pages.** Each project has a featured card, a category, a URL slug and a detail view.
+- **Detailed project pages.** Each project has a preview image, a category, a URL slug and a detail view.
 - **Polished motion.** An intro loader, a top progress bar, Framer Motion transitions and a back-to-top button.
 - **Secure by default.** Row Level Security on every table: visitors can read only published content, and only the admin can write.
 
@@ -51,12 +50,11 @@ I designed it, built it and deployed it myself.
 portfolio/
 ├── app/
 │   ├── page.js              # Public portfolio page
-│   ├── components/          # Hero, work, experience, featured project, footer...
+│   ├── components/          # Hero, work, experience, footer...
 │   ├── admin/               # Admin dashboard (works, experiences)
 │   ├── api/
 │   │   ├── public-data/     # Published content for the site
-│   │   ├── admin/           # Authenticated CRUD and image upload
-│   │   └── github-contributions/
+│   │   └── admin/           # Authenticated CRUD and image upload
 │   ├── context/             # Language, loader and portfolio data providers
 │   └── utils/
 ├── lib/supabase/            # Browser and server Supabase clients
@@ -77,12 +75,10 @@ Then open <http://localhost:3000>.
 
 Create `portfolio/.env.local`:
 
-| Variable                               | Purpose                                         |
-| -------------------------------------- | ----------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Your Supabase project URL                       |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key                 |
-| `GITHUB_USERNAME`                      | GitHub user for the contribution graph (optional) |
-| `GITHUB_TOKEN`                         | Raises the GitHub API rate limit (optional)     |
+| Variable                               | Purpose                                          |
+| -------------------------------------- | ------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Your Supabase project URL                        |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key                  |
 
 ### Database
 
